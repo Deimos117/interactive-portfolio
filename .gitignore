@@ -1,0 +1,5 @@
+# _aistudio_ref 폴더: 무시 (AI Studio 초안 래퍼런스, 커밋 불필요)
+_aistudio_ref/
+
+# 에셋 중 용량 큰 영상 파일 Git LFS 고려 (일단 track 유지)
+# assets/video/*.mp4
