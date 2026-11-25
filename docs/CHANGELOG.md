@@ -4,6 +4,31 @@
 
 ---
 
+## 2026-11-25 — Phase 2 완료 (시네마 내부 맵 프로토타입)
+
+### 추가
+- `src/scenes/CinemaScene.js`: 시네마 내부 2D 횡스크롤 씬 전체 구현
+  - 배경: 임시 그래픽 (이미지 교체 준비 완료, 주석 가이드 포함)
+  - NPC (흰 원), 출구 (좌측 문), 시네마 스크린, [E] 프롬프트 HUD
+  - 포트폴리오 목록창 (PortfolImage.png 오버레이, 클릭 시 영상 재생)
+  - Phaser Video 오브젝트로 LAI.mp4 재생 (반복)
+  - 출구 → ExteriorScene 복귀 (그리드 9,33 스폰)
+
+### 변경
+- `src/scenes/ExteriorScene.js`: 씬 전환 개선
+  - `create(data)` 파라미터 추가 → 복귀 시 스폰 위치 복원
+  - E키 → 페이드 아웃 → CinemaScene 전환
+  - 진입 시 페이드 인 추가
+  - 건물 이름 라벨 추가 (CINEMA / SHOP)
+- `src/scenes/BootScene.js`: `portfolio-image` 에셋 preload 추가
+- `src/main.js`: CinemaScene 등록
+
+### 조건 반영
+- 시네마 내부 2D 배경은 이후 이미지 파일로 교체 가능하도록 설계
+  - `_drawBackground()` 메서드 삭제 후 `this.add.image(0,0,'cinema-interior')` 로 교체
+
+---
+
 ## 2026-10-07 — 문서화 단계
 
 ### 추가
@@ -20,6 +45,56 @@
 - 개발 환경: Antigravity IDE + Live Server
 
 ---
+
+## 2026-11-25 — Phase 2 완료 (시네마 내부 맵 프로토타입)
+
+### 추가
+- `src/scenes/CinemaScene.js`: 시네마 내부 2D 횡스크롤 씬 전체 구현
+  - 배경: 임시 그래픽 (이미지 교체 준비 완료, 주석 가이드 포함)
+  - NPC (흰 원), 출구 (좌측 문), 시네마 스크린, [E] 프롬프트 HUD
+  - 포트폴리오 목록창 (PortfolImage.png 오버레이, 클릭 시 영상 재생)
+  - Phaser Video 오브젝트로 LAI.mp4 재생 (반복)
+  - 출구 → ExteriorScene 복귀 (그리드 9,33 스폰)
+
+### 변경
+- `src/scenes/ExteriorScene.js`: 씬 전환 개선
+  - `create(data)` 파라미터 추가 → 복귀 시 스폰 위치 복원
+  - E키 → 페이드 아웃 → CinemaScene 전환
+  - 진입 시 페이드 인 추가
+  - 건물 이름 라벨 추가 (CINEMA / SHOP)
+- `src/scenes/BootScene.js`: `portfolio-image` 에셋 preload 추가
+- `src/main.js`: CinemaScene 등록
+
+### 조건 반영
+- 시네마 내부 2D 배경은 이후 이미지 파일로 교체 가능하도록 설계
+  - `_drawBackground()` 메서드 삭제 후 `this.add.image(0,0,'cinema-interior')` 로 교체
+
+---
+
+---
+
+## 2026-11-25 — Phase 2 완료 (시네마 내부 맵 프로토타입)
+
+### 추가
+- `src/scenes/CinemaScene.js`: 시네마 내부 2D 횡스크롤 씬 전체 구현
+  - 배경: 임시 그래픽 (이미지 교체 준비 완료, 주석 가이드 포함)
+  - NPC (흰 원), 출구 (좌측 문), 시네마 스크린, [E] 프롬프트 HUD
+  - 포트폴리오 목록창 (PortfolImage.png 오버레이, 클릭 시 영상 재생)
+  - Phaser Video 오브젝트로 LAI.mp4 재생 (반복)
+  - 출구 → ExteriorScene 복귀 (그리드 9,33 스폰)
+
+### 변경
+- `src/scenes/ExteriorScene.js`: 씬 전환 개선
+  - `create(data)` 파라미터 추가 → 복귀 시 스폰 위치 복원
+  - E키 → 페이드 아웃 → CinemaScene 전환
+  - 진입 시 페이드 인 추가
+  - 건물 이름 라벨 추가 (CINEMA / SHOP)
+- `src/scenes/BootScene.js`: `portfolio-image` 에셋 preload 추가
+- `src/main.js`: CinemaScene 등록
+
+### 조건 반영
+- 시네마 내부 2D 배경은 이후 이미지 파일로 교체 가능하도록 설계
+  - `_drawBackground()` 메서드 삭제 후 `this.add.image(0,0,'cinema-interior')` 로 교체
 
 ---
 
@@ -40,6 +115,31 @@
 - 아이템 수집 거리: 0.7 그리드 단위 (래퍼런스 동일)
 - 건물 근접 감지 거리: 3.6 그리드 단위 (래퍼런스 동일)
 - 재화 보유량 localStorage 자동 저장
+
+---
+
+## 2026-11-25 — Phase 2 완료 (시네마 내부 맵 프로토타입)
+
+### 추가
+- `src/scenes/CinemaScene.js`: 시네마 내부 2D 횡스크롤 씬 전체 구현
+  - 배경: 임시 그래픽 (이미지 교체 준비 완료, 주석 가이드 포함)
+  - NPC (흰 원), 출구 (좌측 문), 시네마 스크린, [E] 프롬프트 HUD
+  - 포트폴리오 목록창 (PortfolImage.png 오버레이, 클릭 시 영상 재생)
+  - Phaser Video 오브젝트로 LAI.mp4 재생 (반복)
+  - 출구 → ExteriorScene 복귀 (그리드 9,33 스폰)
+
+### 변경
+- `src/scenes/ExteriorScene.js`: 씬 전환 개선
+  - `create(data)` 파라미터 추가 → 복귀 시 스폰 위치 복원
+  - E키 → 페이드 아웃 → CinemaScene 전환
+  - 진입 시 페이드 인 추가
+  - 건물 이름 라벨 추가 (CINEMA / SHOP)
+- `src/scenes/BootScene.js`: `portfolio-image` 에셋 preload 추가
+- `src/main.js`: CinemaScene 등록
+
+### 조건 반영
+- 시네마 내부 2D 배경은 이후 이미지 파일로 교체 가능하도록 설계
+  - `_drawBackground()` 메서드 삭제 후 `this.add.image(0,0,'cinema-interior')` 로 교체
 
 ---
 

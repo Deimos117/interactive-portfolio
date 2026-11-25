@@ -1,12 +1,13 @@
 import { BootScene } from './scenes/BootScene.js';
 import { ExteriorScene } from './scenes/ExteriorScene.js';
+import { CinemaScene } from './scenes/CinemaScene.js';
 
 const config = {
     type: Phaser.AUTO,
     parent: 'game-container',
     width: 800,
     height: 600,
-    pixelArt: true, // Crucial for pixel art crispness
+    pixelArt: true,
     physics: {
         default: 'arcade',
         arcade: {
@@ -15,7 +16,9 @@ const config = {
     },
     scene: [
         BootScene,
-        ExteriorScene
+        ExteriorScene,
+        CinemaScene,       // Phase 2: 시네마 내부
+        // ShopScene,      // Phase 3: 상점 (추후 추가)
     ]
 };
 

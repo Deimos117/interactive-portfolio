@@ -5,6 +5,9 @@ export class BootScene extends Phaser.Scene {
 
     preload() {
         console.log('BootScene: preloading assets...');
+
+        // ── 이미지 에셋 ──────────────────────────────────────────────
+        this.load.image('portfolio-image', 'assets/images/PortfolImage.png');
         
         // 그래픽 객체를 사용해 임시 Isometric 바닥 타일 생성 (64x32 픽셀)
         const graphics = this.add.graphics();
