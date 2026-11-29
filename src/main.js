@@ -1,6 +1,7 @@
 import { BootScene } from './scenes/BootScene.js';
 import { ExteriorScene } from './scenes/ExteriorScene.js';
 import { CinemaScene } from './scenes/CinemaScene.js';
+import { ShopScene } from './scenes/ShopScene.js';
 
 const config = {
     type: Phaser.AUTO,
@@ -18,7 +19,7 @@ const config = {
         BootScene,
         ExteriorScene,
         CinemaScene,       // Phase 2: 시네마 내부
-        // ShopScene,      // Phase 3: 상점 (추후 추가)
+        ShopScene,         // Phase 3: 상점 UI
     ]
 };
 

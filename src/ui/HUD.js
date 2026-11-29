@@ -46,15 +46,15 @@ export class HUD {
         this.eKeyBox = scene.add.graphics();
         this.eKeyBox.lineStyle(2, 0xffffff, 1);
         this.eKeyBox.fillStyle(0x000000, 1);
-        this.eKeyBox.fillRect(-55, -20, 110, 36);
-        this.eKeyBox.strokeRect(-55, -20, 110, 36);
+        this.eKeyBox.fillRect(-75, -20, 150, 36);
+        this.eKeyBox.strokeRect(-75, -20, 150, 36);
         this.eKeyBox.setScrollFactor(0).setDepth(100);
         this.eKeyBox.setPosition(scene.scale.width / 2, scene.scale.height - 50);
         this.eKeyBox.setAlpha(0); // 기본적으로 숨김
 
         this.eKeyText = scene.add.text(scene.scale.width / 2, scene.scale.height - 50,
             '[E] 입장', {
-                fontSize: '14px', fill: '#ffffff', fontFamily: 'Courier New', fontStyle: 'bold'
+                fontSize: '13px', fill: '#ffffff', fontFamily: 'Courier New', fontStyle: 'bold'
             }
         ).setOrigin(0.5).setScrollFactor(0).setDepth(101);
         this.eKeyText.setAlpha(0);
@@ -64,8 +64,11 @@ export class HUD {
         this.itemCountText.setText(String(count));
     }
 
-    showEnterPrompt(visible) {
+    showEnterPrompt(visible, label = '[E] 입장') {
         const alpha = visible ? 1 : 0;
+        if (visible) {
+            this.eKeyText.setText(label);
+        }
         this.eKeyBox.setAlpha(alpha);
         this.eKeyText.setAlpha(alpha);
     }

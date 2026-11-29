@@ -1,6 +1,7 @@
 import { Player } from '../objects/Player.js';
 import { Item } from '../objects/Item.js';
 import { HUD } from '../ui/HUD.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
 
 // ── 맵 설정 ───────────────────────────────────────────────────────────────
 const MAP_SIZE = 40;
@@ -57,7 +58,9 @@ export class ExteriorScene extends Phaser.Scene {
 
     // data: { spawnGX, spawnGY } — CinemaScene 등에서 복귀 시 전달
     create(data) {
-        this.isTransitioning = false;
+        this.isTransitioning  = false;
+        this.isNearBuilding   = false;
+        this.nearBuildingType = null;
         this.cameras.main.setBackgroundColor('#111111');
         this.cameras.main.fadeIn(500, 0, 0, 0); // 씬 진입 시 페이드 인
 
@@ -105,11 +108,14 @@ export class ExteriorScene extends Phaser.Scene {
             }).setOrigin(0.5).setDepth(by + 2);
         }
 
-        // ── 아이템 배치 ───────────────────────────────────────────────
+        // ── 아이템 배치 (아직 수집하지 않은 아이템만 스폰) ────────────
         this.items = [];
-        for (const pos of INITIAL_ITEM_POSITIONS) {
-            this._spawnItem(pos.x, pos.y);
-        }
+        INITIAL_ITEM_POSITIONS.forEach((pos, idx) => {
+            const itemKey = `item_${idx}`;
+            if (!SaveSystem.isItemCollected(itemKey)) {
+                this._spawnItem(pos.x, pos.y, itemKey);
+            }
+        });
 
         // ── 플레이어 (기본: 맵 중앙 20,20 / 씬 복귀 시 지정 위치) ───
         const spawnGX = (data && data.spawnGX !== undefined) ? data.spawnGX : 20;
@@ -124,7 +130,7 @@ export class ExteriorScene extends Phaser.Scene {
         // ── HUD ───────────────────────────────────────────────────────
         this.hud = new HUD(this);
 
-        // ── E 키: 건물 입장 (페이드 전환) ────────────────────────────
+        // ── E 키: 건물 입장 (동일한 페이드 전환 애니메이션) ─────────
         this.input.keyboard.on('keydown-E', () => {
             if (!this.isNearBuilding || this.isTransitioning) return;
             this.isTransitioning = true;
@@ -134,25 +140,21 @@ export class ExteriorScene extends Phaser.Scene {
             this.cameras.main.once('camerafadeoutcomplete', () => {
                 if (this.nearBuildingType === 'cinema') {
                     this.scene.start('CinemaScene');
+                } else if (this.nearBuildingType === 'shop') {
+                    this.scene.start('ShopScene');
                 }
-                // Phase 3에서 구현: 상점
-                // else if (this.nearBuildingType === 'shop') {
-                //     this.scene.start('ShopScene');
-                // }
             });
         });
 
-        // ── localStorage 복구 ─────────────────────────────────────────
-        const saved = localStorage.getItem('itemCount');
-        if (saved) {
-            this.itemCount = parseInt(saved, 10) || 0;
-            this.hud.setItemCount(this.itemCount);
-        }
+        // ── localStorage 복구 (SaveSystem 연동) ──────────────────────
+        this.itemCount = SaveSystem.getItemCount();
+        this.hud.setItemCount(this.itemCount);
     }
 
-    _spawnItem(gx, gy) {
+    _spawnItem(gx, gy, itemKey) {
         const { x: isoX, y: isoY } = gridToIso(gx, gy);
         const item = new Item(this, isoX, isoY, gx, gy);
+        item.itemKey = itemKey;
         this.items.push(item);
     }
 
@@ -188,11 +190,13 @@ export class ExteriorScene extends Phaser.Scene {
         }
 
         if (collected.length > 0) {
-            for (const item of collected) item.destroy();
+            for (const item of collected) {
+                SaveSystem.markItemCollected(item.itemKey);
+                item.destroy();
+            }
             this.items = remaining;
-            this.itemCount += collected.length;
+            this.itemCount = SaveSystem.addItemCount(collected.length);
             this.hud.setItemCount(this.itemCount);
-            localStorage.setItem('itemCount', String(this.itemCount));
         }
 
         // ── 건물 근접 감지 ───────────────────────────────────────────
@@ -208,10 +212,15 @@ export class ExteriorScene extends Phaser.Scene {
             }
         }
 
-        if (nearBuilding !== this.isNearBuilding) {
+        if (nearBuilding !== this.isNearBuilding || nearType !== this.nearBuildingType) {
             this.isNearBuilding   = nearBuilding;
             this.nearBuildingType = nearType;
-            this.hud.showEnterPrompt(nearBuilding);
+            const promptLabel = nearType === 'cinema'
+                ? '[E] 시네마 입장'
+                : nearType === 'shop'
+                    ? '[E] 상점 입장'
+                    : '[E] 입장';
+            this.hud.showEnterPrompt(nearBuilding, promptLabel);
         }
     }
 }
