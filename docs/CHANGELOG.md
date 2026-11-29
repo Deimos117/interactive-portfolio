@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-11-29 — Phase 2-3 보완 · 타이틀 화면 · 상점 중앙 모델 애니메이션 (Phase 4 점검)
+
+### 추가
+- `src/scenes/TitleScene.js`: `assets/images/menuwall.png` 배경의 타이틀 화면 구현
+  - 저장 데이터가 있으면 `CONTINUE` / `NEW GAME(초기화 확인)`, 없으면 `START` 표시
+- `src/data/mediaData.js`: 시네마 작품 메타데이터(`MEDIA_WORKS`) 분리
+- `ShopScene` 중앙 PNG 교체용 임의 도형 모델(`shop-center-placeholder`) 및 상호작용 애니메이션 추가
+  - `BUY / SELL / TALK / QUIT` 선택, 목록 탐색, 확인(`예/아니오`), 거래 성공(점프 바운스), 실패(좌우 흔들림), 대화 타자기 출력에 맞춰 위치·기울기·스케일이 반응
+
+### 변경
+- `src/scenes/BootScene.js`: `menuwall` 이미지 로드, `shop-center-placeholder` 도형 텍스처 생성(PNG 1줄 교체 가이드 주석 포함), 시작 씬을 `TitleScene`으로 변경
+- `src/scenes/CinemaScene.js`:
+  - 우측 하단 `[I] 작품 상세 설명 ▲` 버튼 및 슬라이드업 상세 설명 오버레이 추가
+  - 영상 미니 컨트롤 바(`[Space] 일시정지`, `[R] 처음부터`, `[X] 상영 종료`) 및 `shutdown` 영상 정리 추가
+- `src/scenes/ExteriorScene.js` & `src/ui/HUD.js`: 우측 상단 HUD에 `BAG` 보유 수량 표시, 씬 전환 시 플레이어 정지 처리
+- `src/main.js`: `TitleScene` 등록
+
+---
+
 ## 2026-11-29 — Phase 3 완료 (Undertale 스타일 RPG 상점 + Claude 이어받기 정리본)
 
 ### 추가

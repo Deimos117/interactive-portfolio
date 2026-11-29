@@ -34,21 +34,23 @@
 ├── .gitignore                    # _aistudio_ref/ 제외
 │
 ├── 📁 src/
-│   ├── main.js                   # Phaser 게임 설정 (800x600) 및 4개 씬 등록
+│   ├── main.js                   # Phaser 게임 설정 (800x600) 및 5개 씬 등록
 │   ├── 📁 scenes/
-│   │   ├── BootScene.js          # 에셋 로드 + 임시 타일/플레이어 텍스처 생성
+│   │   ├── BootScene.js          # 에셋 로드 + 임시 타일/플레이어/상점중앙모델 텍스처 생성
+│   │   ├── TitleScene.js         # menuwall.png 배경 타이틀, CONTINUE / NEW GAME(초기화)
 │   │   ├── ExteriorScene.js      # 40x40 Isometric 외부 맵, 아이템 수집, 건물 진입
-│   │   ├── CinemaScene.js        # 2D 횡스크롤 시네마 내부, NPC, 영상 재생
-│   │   └── ShopScene.js          # Undertale 스타일 RPG 상점 (BUY/SELL/TALK/QUIT)
+│   │   ├── CinemaScene.js        # 2D 횡스크롤 시네마, 영상 재생/제어, 하단 상세설명 슬라이드업
+│   │   └── ShopScene.js          # Undertale 스타일 RPG 상점 + 중앙 모델 상호작용 애니메이션
 │   ├── 📁 objects/
 │   │   ├── Player.js             # Container 기반 플레이어 (WASD 이동, Space 점프, Y-sorting)
 │   │   └── Item.js               # 다이아몬드 재화 오브젝트 (sin 부유 애니메이션)
 │   ├── 📁 ui/
-│   │   └── HUD.js                # 외부 맵 고정 UI (ITEM COUNT, 조작 가이드, [E] 입장 안내)
+│   │   └── HUD.js                # 외부 맵 고정 UI (ITEM COUNT, BAG, 조작 가이드, [E] 입장 안내)
 │   ├── 📁 systems/
 │   │   └── SaveSystem.js         # localStorage 통합 관리 (itemCount, inventory, collectedItems)
 │   └── 📁 data/
-│       └── shopData.js           # 상점 판매 아이템 목록(SHOP_ITEMS) 및 대화(SHOP_DIALOGUES)
+│       ├── shopData.js           # 상점 판매 아이템 목록(SHOP_ITEMS) 및 대화(SHOP_DIALOGUES)
+│       └── mediaData.js          # 시네마 작품 목록 및 상세 설명(MEDIA_WORKS)
 │
 ├── 📁 assets/
 │   ├── images/
@@ -74,22 +76,20 @@
 
 ### ✅ 완료됨
 - **Phase 0 (기반)**: 기획/기술 문서화, Git/GitHub 연결
-- **Phase 1 (외부 맵)**: 40x40 Isometric 타일맵, WASD + Space 점프, 경계/건물 충돌, 다이아몬드 재화 20개 배치 및 수집, `SaveSystem` 저장, 시네마/상점 근접 `[E] 입장` HUD 및 500ms 페이드 전환
-- **Phase 2 (시네마)**: 2D 횡스크롤 시네마 씬, 좌우 이동 및 카메라 추적, 우측 NPC 상호작용(`PortfolImage.png`), 클릭 시 `LAI.mp4` 스크린 재생, 좌측 EXIT로 외부 맵 복귀
-- **Phase 3 (상점)**: Undertale 스타일 흑백 RPG 상점 씬, 상점 주인 NPC, `BUY / SELL / TALK / QUIT`, 타자기 대사 효과, 구매/판매 확인 다이얼로그, `SaveSystem` 인벤토리/재화 연동, `QUIT` 시 동일 500ms 페이드 전환으로 외부 맵 복귀
+- **타이틀 화면 (`TitleScene.js`)**: `menuwall.png` 배경, `START` / `CONTINUE` / `NEW GAME(초기화)`
+- **Phase 1 (외부 맵)**: 40x40 Isometric 타일맵, WASD + Space 점프, 경계/건물 충돌, 다이아몬드 재화 20개 배치 및 수집, `SaveSystem` 저장, HUD(`ITEM COUNT`, `BAG`), 시네마/상점 근접 `[E] 입장` 및 500ms 페이드 전환
+- **Phase 2 (시네마)**: 2D 횡스크롤 시네마 씬, 우측 NPC 상호작용(`PortfolImage.png`), `LAI.mp4` 재생 및 컨트롤(`Space`/`R`/`X`), 우측 하단 `[I] 작품 상세 설명 ▲` 슬라이드업 오버레이(`mediaData.js`), 좌측 EXIT 복귀
+- **Phase 3 (상점)**: Undertale 스타일 흑백 RPG 상점 씬, `BUY / SELL / TALK / QUIT`, 타자기 대사 효과, 상점 UI 중앙 도형 모델(`shop-center-placeholder`) 상호작용 애니메이션, `SaveSystem` 인벤토리/재화 연동
 
 ### ⏳ 남은 작업 (다음 진행 대상)
-1. **Phase 4 — 마무리 및 통합 테스트**
-   - 전체 씬 전환 & 재화 수집 → 상점 구매/판매 → localStorage 유지 테스트
-   - 시네마 영상 하단 상세 설명 레이어 버튼 / 영상 종료 처리 보완 (`TODO.md` 2-3 잔여 항목)
-   - 세이브 초기화(리셋) 옵션 또는 디버그 기능 여부 검토
+1. **Phase 4 — 실 브라우저 최종 테스트 및 배포**
+   - Live Server에서 전체 흐름 최종 플레이 테스트 및 성능 점검
    - GitHub Pages 배포 설정
 2. **그래픽/에셋 교체 예정 지점 (중요!)**
-   - **플레이어 PNG 교체**: `BootScene.js`의 `player-placeholder` 생성 코드를 `this.load.image(...)`로 교체
+   - **플레이어 PNG 교체**: `BootScene.js`의 `player-placeholder` 생성 코드를 `this.load.image('player-placeholder', ...)`로 교체
+   - **상점 중앙 모델 PNG 교체**: `BootScene.js`의 `shop-center-placeholder` 생성 코드를 `this.load.image('shop-center-placeholder', ...)`로 교체 (모든 위치 이동/기울기/점프/흔들림 애니메이션 자동 유지)
    - **시네마 배경 이미지 교체**: `CinemaScene.js`의 `_drawBackground()`를 `this.add.image(0, 0, 'cinema-interior')`로 교체 (주석 가이드 존재)
-   - **상점 주인 NPC 교체**: `ShopScene.js`의 `_drawShopkeeper()` 그래픽 컨테이너를 PNG 이미지/스프라이트로 교체 (주석 가이드 존재)
 3. **Phase 5 — 정식 버전 확장 & GDD 미결 사항**
-   - 타이틀/로딩 화면 (`assets/images/menuwall.png` 이미 보유, `_aistudio_ref`에 Start 화면 래퍼런스 있음)
    - 게시판 건물 (방명록 + 그림판, 백엔드 필요)
    - 집 건물 (일기장 프로필 + 턴테이블 음원 재생기 — 상점 구매 앨범과 연동)
    - GDD 미결 사항 확정 (재화 정식 명칭, 상점 아이템/가격, 미디어 아트 목록, 강조색 사용 여부)

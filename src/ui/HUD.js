@@ -8,21 +8,25 @@ export class HUD {
     constructor(scene) {
         this.scene = scene;
 
-        // ── 재화 카운터 (우측 상단) ──────────────────────────────────
+        // ── 재화 & 가방 카운터 (우측 상단) ────────────────────────────
         const counterBox = scene.add.graphics();
         counterBox.lineStyle(2, 0xffffff, 1);
         counterBox.fillStyle(0x000000, 1);
-        counterBox.fillRect(0, 0, 130, 60);
-        counterBox.strokeRect(0, 0, 130, 60);
+        counterBox.fillRect(0, 0, 136, 76);
+        counterBox.strokeRect(0, 0, 136, 76);
         counterBox.setScrollFactor(0).setDepth(100);
-        counterBox.setPosition(scene.scale.width - 140, 10);
+        counterBox.setPosition(scene.scale.width - 146, 10);
 
-        scene.add.text(scene.scale.width - 135, 15, 'ITEM COUNT', {
+        scene.add.text(scene.scale.width - 138, 16, 'ITEM COUNT', {
             fontSize: '10px', fill: '#888888', fontFamily: 'Courier New'
         }).setScrollFactor(0).setDepth(101);
 
-        this.itemCountText = scene.add.text(scene.scale.width - 135, 30, '0', {
+        this.itemCountText = scene.add.text(scene.scale.width - 138, 30, '0', {
             fontSize: '20px', fill: '#ffffff', fontFamily: 'Courier New', fontStyle: 'bold'
+        }).setScrollFactor(0).setDepth(101);
+
+        this.bagCountText = scene.add.text(scene.scale.width - 138, 60, 'BAG : 0', {
+            fontSize: '11px', fill: '#aaaaaa', fontFamily: 'Courier New'
         }).setScrollFactor(0).setDepth(101);
 
         // ── 조작 가이드 (좌측 하단) ──────────────────────────────────
@@ -62,6 +66,10 @@ export class HUD {
 
     setItemCount(count) {
         this.itemCountText.setText(String(count));
+    }
+
+    setBagCount(count) {
+        this.bagCountText.setText(`BAG : ${count}`);
     }
 
     showEnterPrompt(visible, label = '[E] 입장') {

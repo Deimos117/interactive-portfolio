@@ -7,6 +7,7 @@ export class BootScene extends Phaser.Scene {
         console.log('BootScene: preloading assets...');
 
         // ── 이미지 에셋 ──────────────────────────────────────────────
+        this.load.image('menuwall', 'assets/images/menuwall.png');
         this.load.image('portfolio-image', 'assets/images/PortfolImage.png');
         
         // 그래픽 객체를 사용해 임시 Isometric 바닥 타일 생성 (64x32 픽셀)
@@ -41,11 +42,46 @@ export class BootScene extends Phaser.Scene {
         playerGraphics.strokeRect(0, 0, 32, 64);
         playerGraphics.generateTexture('player-placeholder', 32, 64);
         playerGraphics.destroy();
+
+        // ---------------------------------------------------------
+        // 상점 UI 중앙용 임의 도형 모델 생성 (112x112 흑백 기하학 모델)
+        // [조건 반영] 추후 PNG 파일 추가 시 아래 그래픽 코드를 삭제하고 다음 한 줄로 대체하면
+        // ShopScene 의 모든 위치 이동/애니메이션이 PNG에 그대로 적용됩니다:
+        // this.load.image('shop-center-placeholder', 'assets/sprites/shop_model.png');
+        // ---------------------------------------------------------
+        const shopModelG = this.add.graphics();
+        shopModelG.fillStyle(0xffffff, 1);
+        shopModelG.lineStyle(2, 0x000000, 1);
+        shopModelG.beginPath();
+        shopModelG.moveTo(56, 6);
+        shopModelG.lineTo(104, 38);
+        shopModelG.lineTo(88, 102);
+        shopModelG.lineTo(24, 102);
+        shopModelG.lineTo(8, 38);
+        shopModelG.closePath();
+        shopModelG.fillPath();
+        shopModelG.strokePath();
+
+        shopModelG.fillStyle(0x111111, 1);
+        shopModelG.beginPath();
+        shopModelG.moveTo(56, 22);
+        shopModelG.lineTo(86, 54);
+        shopModelG.lineTo(56, 86);
+        shopModelG.lineTo(26, 54);
+        shopModelG.closePath();
+        shopModelG.fillPath();
+
+        shopModelG.fillStyle(0xffffff, 1);
+        shopModelG.fillRect(42, 46, 8, 14);
+        shopModelG.fillRect(62, 46, 8, 14);
+        shopModelG.fillRect(48, 68, 16, 4);
+
+        shopModelG.generateTexture('shop-center-placeholder', 112, 112);
+        shopModelG.destroy();
     }
 
     create() {
-        console.log('BootScene: starting ExteriorScene');
-        // 에셋 로드가 끝나면 실제 외부 맵 씬으로 이동
-        this.scene.start('ExteriorScene');
+        console.log('BootScene: starting TitleScene');
+        this.scene.start('TitleScene');
     }
 }

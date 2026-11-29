@@ -134,6 +134,7 @@ export class ExteriorScene extends Phaser.Scene {
         this.input.keyboard.on('keydown-E', () => {
             if (!this.isNearBuilding || this.isTransitioning) return;
             this.isTransitioning = true;
+            this.player.body.setVelocity(0);
             this.hud.showEnterPrompt(false);
 
             this.cameras.main.fadeOut(500, 0, 0, 0);
@@ -147,8 +148,11 @@ export class ExteriorScene extends Phaser.Scene {
         });
 
         // ── localStorage 복구 (SaveSystem 연동) ──────────────────────
-        this.itemCount = SaveSystem.getItemCount();
+        const save = SaveSystem.load();
+        this.itemCount = save.itemCount;
+        const bagTotal = Object.values(save.inventory).reduce((sum, q) => sum + q, 0);
         this.hud.setItemCount(this.itemCount);
+        this.hud.setBagCount(bagTotal);
     }
 
     _spawnItem(gx, gy, itemKey) {

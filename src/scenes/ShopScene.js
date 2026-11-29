@@ -47,7 +47,7 @@ export class ShopScene extends Phaser.Scene {
         this.cameras.main.fadeIn(500, 0, 0, 0);
 
         this._drawStage();
-        this._drawShopkeeper();
+        this._createCenterModel();
         this._createTopHUD();
         this._createPanels();
         this._setupInput();
@@ -115,61 +115,126 @@ export class ShopScene extends Phaser.Scene {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 상점 주인 NPC 스프라이트 (추후 PNG 교체 가능)
-    // TODO: 이미지가 준비되면 아래 그래픽 대신 다음 코드로 교체하세요:
-    //   this.shopkeeper = this.add.image(400, 185, 'shopkeeper');
+    // 상점 UI 중앙 인터렉티브 모델 (추후 PNG 파일로 교체 가능)
+    // - 텍스처 키 'shop-center-placeholder' 를 BootScene 에서 PNG 로 교체하면
+    //   아래의 모든 위치 이동 / 기울기 / 바운스 / 흔들림 애니메이션이 그대로 적용됩니다.
     // ─────────────────────────────────────────────────────────────────────────
-    _drawShopkeeper() {
-        this.shopkeeper = this.add.container(400, 185).setDepth(0);
+    _createCenterModel() {
+        this.centerModelContainer = this.add.container(400, 178).setDepth(3);
+        this.centerModelSprite = this.add.sprite(0, 0, 'shop-center-placeholder');
+        this.centerModelSprite.setInteractive({ cursor: 'pointer' });
 
-        const body = this.add.graphics();
-        // 망토 / 몸통
-        body.fillStyle(0xffffff, 1);
-        body.lineStyle(2, 0x000000, 1);
-        body.fillRoundedRect(-38, 12, 76, 68, 8);
-        body.strokeRoundedRect(-38, 12, 76, 68, 8);
+        // 모델 직접 클릭 시에도 가벼운 반응 애니메이션
+        this.centerModelSprite.on('pointerup', () => {
+            if (this.isTransitioning) return;
+            this._playCenterModelSuccess();
+        });
 
-        // 나비넥타이
-        body.fillStyle(0x000000, 1);
-        body.fillTriangle(-14, 18, -14, 30, 0, 24);
-        body.fillTriangle(14, 18, 14, 30, 0, 24);
-        body.fillCircle(0, 24, 3);
-
-        // 머리
-        body.fillStyle(0xffffff, 1);
-        body.lineStyle(2, 0x000000, 1);
-        body.fillRoundedRect(-28, -42, 56, 52, 10);
-        body.strokeRoundedRect(-28, -42, 56, 52, 10);
-
-        // 모자
-        body.fillStyle(0x111111, 1);
-        body.lineStyle(2, 0xffffff, 1);
-        body.fillRect(-38, -46, 76, 8);
-        body.strokeRect(-38, -46, 76, 8);
-        body.fillRect(-24, -74, 48, 28);
-        body.strokeRect(-24, -74, 48, 28);
-
-        // 눈
-        body.fillStyle(0x000000, 1);
-        body.fillRect(-14, -24, 6, 10);
-        body.fillRect(8, -24, 6, 10);
-
-        // 입 (대화할 때 여닫기 위해 별도 그래픽으로 관리)
-        this.npcMouth = this.add.graphics();
-        this._setNpcMouthOpen(false);
-
-        this.shopkeeper.add([body, this.npcMouth]);
+        this.centerModelContainer.add(this.centerModelSprite);
     }
 
-    _setNpcMouthOpen(open) {
-        if (!this.npcMouth) return;
-        this.npcMouth.clear();
-        this.npcMouth.fillStyle(0x000000, 1);
-        if (open) {
-            this.npcMouth.fillRect(-8, -6, 16, 6);
-        } else {
-            this.npcMouth.fillRect(-7, -4, 14, 2);
+    _tweenCenterModel({
+        x = 400,
+        y = 178,
+        scaleX = 1,
+        scaleY = 1,
+        angle = 0,
+        alpha = 1,
+        duration = 200,
+        ease = 'Cubic.easeOut',
+    }) {
+        if (!this.centerModelContainer) return;
+        this.tweens.killTweensOf(this.centerModelContainer);
+        this.tweens.add({
+            targets: this.centerModelContainer,
+            x,
+            y,
+            scaleX,
+            scaleY,
+            angle,
+            alpha,
+            duration,
+            ease,
+        });
+    }
+
+    _animateModelForMainCursor() {
+        switch (this.mainIndex) {
+            case 0: // BUY: 왼쪽 아래로 살짝 기울며 다가옴
+                this._tweenCenterModel({ x: 372, y: 170, scaleX: 1.06, scaleY: 1.06, angle: -4 });
+                break;
+            case 1: // SELL: 오른쪽으로 살짝 이동하며 살피는 포즈
+                this._tweenCenterModel({ x: 428, y: 174, scaleX: 1.02, scaleY: 1.02, angle: 5 });
+                break;
+            case 2: // TALK: 중앙 정면 집중 포즈
+                this._tweenCenterModel({ x: 400, y: 166, scaleX: 1.08, scaleY: 1.08, angle: 0 });
+                break;
+            case 3: // QUIT: 뒤로 살짝 물러남
+                this._tweenCenterModel({ x: 400, y: 190, scaleX: 0.92, scaleY: 0.92, angle: 0, alpha: 0.8 });
+                break;
         }
+    }
+
+    _animateModelForBrowse(index) {
+        const offsetX = ((index % 3) - 1) * 18;
+        const tilt = ((index % 3) - 1) * 3;
+        this._tweenCenterModel({
+            x: 400 + offsetX,
+            y: 172,
+            scaleX: 1.04,
+            scaleY: 1.04,
+            angle: tilt,
+            duration: 160,
+        });
+    }
+
+    _animateModelForConfirm() {
+        if (this.confirmIndex === 0) {
+            this._tweenCenterModel({ x: 400, y: 164, scaleX: 1.12, scaleY: 1.12, angle: 0, duration: 160 });
+        } else {
+            this._tweenCenterModel({ x: 412, y: 184, scaleX: 0.95, scaleY: 0.95, angle: -6, duration: 160 });
+        }
+    }
+
+    _playCenterModelSuccess() {
+        if (!this.centerModelContainer) return;
+        this.tweens.killTweensOf(this.centerModelContainer);
+        this.centerModelContainer.setPosition(400, 178);
+        this.centerModelContainer.setAngle(0);
+        this.tweens.add({
+            targets: this.centerModelContainer,
+            y: 146,
+            scaleX: 1.18,
+            scaleY: 1.18,
+            angle: 8,
+            duration: 150,
+            yoyo: true,
+            ease: 'Back.easeOut',
+            onComplete: () => {
+                if (this.centerModelContainer) {
+                    this.centerModelContainer.setAngle(0);
+                }
+            },
+        });
+    }
+
+    _playCenterModelReject() {
+        if (!this.centerModelContainer) return;
+        this.tweens.killTweensOf(this.centerModelContainer);
+        this.centerModelContainer.setPosition(388, 180);
+        this.tweens.add({
+            targets: this.centerModelContainer,
+            x: 412,
+            duration: 50,
+            yoyo: true,
+            repeat: 3,
+            ease: 'Linear',
+            onComplete: () => {
+                if (this.centerModelContainer) {
+                    this._tweenCenterModel({ x: 400, y: 178, duration: 120 });
+                }
+            },
+        });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -357,6 +422,10 @@ export class ShopScene extends Phaser.Scene {
                 txt.setColor(idx === this.mainIndex ? '#ffffff' : '#999999');
             }
         });
+
+        if (inMain) {
+            this._animateModelForMainCursor();
+        }
     }
 
     _startTypewriter(text, hint = '') {
@@ -373,7 +442,7 @@ export class ShopScene extends Phaser.Scene {
         this.isTyping = false;
         this.visibleChars = this.fullText.length;
         this.dialogueText.setText(this.fullText);
-        this._setNpcMouthOpen(false);
+        if (this.centerModelSprite) this.centerModelSprite.setScale(1, 1);
         return true;
     }
 
@@ -404,6 +473,7 @@ export class ShopScene extends Phaser.Scene {
 
     _renderBuyList() {
         this._clearSubUI();
+        this._animateModelForBrowse(this.subIndex);
         const inventory = SaveSystem.getInventory();
         const myCoins = SaveSystem.getItemCount();
 
@@ -496,6 +566,7 @@ export class ShopScene extends Phaser.Scene {
         const myCoins = SaveSystem.getItemCount();
 
         if (myCoins < item.buyPrice) {
+            this._playCenterModelReject();
             this._showNotice(SHOP_DIALOGUES.notEnoughGold, 'BUY_LIST');
             return;
         }
@@ -528,6 +599,7 @@ export class ShopScene extends Phaser.Scene {
         SaveSystem.addItemCount(-item.buyPrice);
         SaveSystem.addInventoryItem(item.id, 1);
         this._refreshCurrencyHUD();
+        this._playCenterModelSuccess();
         this._showNotice(SHOP_DIALOGUES.buySuccess(item.name), 'BUY_LIST');
     }
 
@@ -539,6 +611,7 @@ export class ShopScene extends Phaser.Scene {
             .map((item) => ({ ...item, qty: inventory[item.id] }));
 
         if (this.sellableEntries.length === 0) {
+            this._playCenterModelReject();
             this._showNotice(SHOP_DIALOGUES.sellEmpty, 'MAIN');
             return;
         }
@@ -551,6 +624,7 @@ export class ShopScene extends Phaser.Scene {
 
     _renderSellList() {
         this._clearSubUI();
+        this._animateModelForBrowse(this.subIndex);
 
         this._trackSub(this.add.text(36, 356, 'SELL — 판매할 보유 아이템을 선택하세요', {
             fontSize: '12px', fill: '#888888', fontFamily: 'Courier New'
@@ -642,12 +716,14 @@ export class ShopScene extends Phaser.Scene {
         SaveSystem.removeInventoryItem(item.id, 1);
         SaveSystem.addItemCount(item.sellPrice);
         this._refreshCurrencyHUD();
+        this._playCenterModelSuccess();
         this._showNotice(SHOP_DIALOGUES.sellSuccess(item.name, item.sellPrice), 'SELL_LIST');
     }
 
     // ── 확인 다이얼로그 (공용) ────────────────────────────────────────────────
     _renderConfirmDialog(title, body, onYes, onNo) {
         this._clearSubUI();
+        this._animateModelForConfirm();
         this._confirmCallbacks = { onYes, onNo };
 
         this._trackSub(this.add.text(38, 368, title, {
@@ -691,6 +767,7 @@ export class ShopScene extends Phaser.Scene {
 
     _renderTalkList() {
         this._clearSubUI();
+        this._animateModelForBrowse(this.subIndex);
         const topics = SHOP_DIALOGUES.talkTopics;
 
         this._trackSub(this.add.text(36, 356, 'TALK — 대화 주제를 선택하세요', {
@@ -750,6 +827,7 @@ export class ShopScene extends Phaser.Scene {
         if (this.isTransitioning) return;
         this.isTransitioning = true;
         this._clearSubUI();
+        this._tweenCenterModel({ x: 400, y: 196, scaleX: 0.88, scaleY: 0.88, alpha: 0.5, duration: 350 });
         this._startTypewriter(SHOP_DIALOGUES.farewell);
 
         this.cameras.main.fadeOut(500, 0, 0, 0);
@@ -899,12 +977,17 @@ export class ShopScene extends Phaser.Scene {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 매 프레임 업데이트 (타자기 효과 & NPC 호흡 애니메이션)
+    // 매 프레임 업데이트 (타자기 효과 & 중앙 모델 부유/대화 애니메이션)
     // ─────────────────────────────────────────────────────────────────────────
     update(time, delta) {
-        // 상점 주인 미세 호흡 움직임
-        if (this.shopkeeper) {
-            this.shopkeeper.y = 185 + Math.sin(time * 0.003) * 2.5;
+        // 중앙 모델 기본 부유 호흡 움직임
+        if (this.centerModelSprite) {
+            this.centerModelSprite.y = Math.sin(time * 0.003) * 3;
+            if (this.isTyping) {
+                this.centerModelSprite.scaleY = 1 + Math.abs(Math.sin(time * 0.02)) * 0.08;
+            } else if (Math.abs(this.centerModelSprite.scaleY - 1) > 0.002) {
+                this.centerModelSprite.scaleY += (1 - this.centerModelSprite.scaleY) * 0.2;
+            }
         }
 
         // 타자기 텍스트 출력
@@ -915,12 +998,10 @@ export class ShopScene extends Phaser.Scene {
                 this.visibleChars += 1;
                 this.dialogueText.setText(this.fullText.slice(0, this.visibleChars));
             }
-            // 말하는 중 입 움직임
-            this._setNpcMouthOpen(Math.floor(time / 90) % 2 === 0);
 
             if (this.visibleChars >= this.fullText.length) {
                 this.isTyping = false;
-                this._setNpcMouthOpen(false);
+                if (this.centerModelSprite) this.centerModelSprite.setScale(1, 1);
             }
         }
     }
