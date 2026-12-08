@@ -1,5 +1,5 @@
 # Claude 이어받기 정리본 및 프롬프트 가이드
-> 최종 업데이트: 2026-11-29
+> 최종 업데이트: 2026-12-09
 > 이 문서는 다른 AI 세션(Claude 등)에서 현재 프로젝트를 끊김 없이 이어서 개발할 수 있도록 프로젝트 구조, 현재 진행 상태, 기술 규칙, 바로 붙여넣을 수 있는 프롬프트를 정리한 문서입니다.
 
 ---
@@ -54,17 +54,18 @@
 │
 ├── 📁 assets/
 │   ├── images/
-│   │   ├── menuwall.png          # 타이틀 배경 (타이틀 씬 미구현, 추후 사용 예정)
+│   │   ├── menuwall.png          # 타이틀 배경 (TitleScene.js 배경으로 적용 완료)
 │   │   └── PortfolImage.png      # 시네마 포트폴리오 목록 이미지
-│   ├── sprites/                  # 추후 PNG 스프라이트 교체용 폴더
+│   ├── sprites/                  # 추후 Aseprite PNG 스프라이트 교체용 폴더
 │   └── video/
 │       └── LAI.mp4               # 시네마 재생 영상
 │
 ├── 📁 docs/
 │   ├── GDD.md                    # 게임 기획 문서 (v0.3)
-│   ├── TSD.md                    # 기술 명세 문서 (v0.2)
-│   ├── TODO.md                   # Phase 0~5 진행 체크리스트
+│   ├── TSD.md                    # 기술 명세 문서 (v0.3)
+│   ├── TODO.md                   # Phase 0~5 진행 체크리스트 및 다음 할 일
 │   ├── CHANGELOG.md              # 변경 이력
+│   ├── ASSETS_GUIDE.md           # Aseprite 그래픽 규격 및 PNG 교체 방법
 │   └── HANDOFF_CLAUDE.md         # 본 문서 (Claude 이어받기 가이드)
 │
 └── 📁 _aistudio_ref/             # (Git 미포함) 초기 Google AI Studio React 래퍼런스
@@ -82,13 +83,12 @@
 - **Phase 3 (상점)**: Undertale 스타일 흑백 RPG 상점 씬, `BUY / SELL / TALK / QUIT`, 타자기 대사 효과, 상점 UI 중앙 도형 모델(`shop-center-placeholder`) 상호작용 애니메이션, `SaveSystem` 인벤토리/재화 연동
 
 ### ⏳ 남은 작업 (다음 진행 대상)
-1. **Phase 4 — 실 브라우저 최종 테스트 및 배포**
+1. **Phase 3.5 — Aseprite 그래픽 제작 및 교체 (`docs/ASSETS_GUIDE.md` 참고)**
+   - 바닥 타일(`64x32` 정마름모), 플레이어(`32x64`), 건물, 아이템, 상점 중앙 모델(`112x112`), 시네마 배경(`1200x600`)/NPC(`32x64`) PNG 교체
+   - 플레이어 걷기/점프/정지 애니메이션 적용
+2. **Phase 4 — 실 브라우저 최종 테스트 및 배포**
    - Live Server에서 전체 흐름 최종 플레이 테스트 및 성능 점검
    - GitHub Pages 배포 설정
-2. **그래픽/에셋 교체 예정 지점 (중요!)**
-   - **플레이어 PNG 교체**: `BootScene.js`의 `player-placeholder` 생성 코드를 `this.load.image('player-placeholder', ...)`로 교체
-   - **상점 중앙 모델 PNG 교체**: `BootScene.js`의 `shop-center-placeholder` 생성 코드를 `this.load.image('shop-center-placeholder', ...)`로 교체 (모든 위치 이동/기울기/점프/흔들림 애니메이션 자동 유지)
-   - **시네마 배경 이미지 교체**: `CinemaScene.js`의 `_drawBackground()`를 `this.add.image(0, 0, 'cinema-interior')`로 교체 (주석 가이드 존재)
 3. **Phase 5 — 정식 버전 확장 & GDD 미결 사항**
    - 게시판 건물 (방명록 + 그림판, 백엔드 필요)
    - 집 건물 (일기장 프로필 + 턴테이블 음원 재생기 — 상점 구매 앨범과 연동)
