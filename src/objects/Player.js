@@ -1,10 +1,19 @@
 export class Player extends Phaser.GameObjects.Container {
-    constructor(scene, x, y, texture) {
+    constructor(scene, x, y, texture = 'player-idle') {
         super(scene, x, y);
-        
+
+        // 0. 발밑 그림자 (바닥 대비 및 점프 높이 표현용)
+        this.shadow = scene.add.graphics();
+        this.shadow.fillStyle(0x111111, 0.35);
+        this.shadow.fillEllipse(0, 0, 22, 10);
+        this.add(this.shadow);
+
         // 1. 스프라이트 객체를 컨테이너 내부에 생성 (점프 시 이 스프라이트만 위아래로 움직임)
         this.sprite = scene.add.sprite(0, 0, texture);
         this.sprite.setOrigin(0.5, 1); // 발끝 기준 정렬
+        if (scene.anims.exists('player-idle')) {
+            this.sprite.play('player-idle');
+        }
         this.add(this.sprite);
 
         // 2. 씬에 컨테이너 추가 및 물리 엔진 활성화
@@ -13,11 +22,11 @@ export class Player extends Phaser.GameObjects.Container {
 
         // 3. 물리 충돌 히트박스(Body) 설정
         // 히트박스는 캐릭터의 발밑에 위치하도록 설정 (벽이나 건물과의 충돌용)
-        this.body.setSize(32, 16); 
-        this.body.setOffset(-16, -16); 
+        this.body.setSize(28, 14);
+        this.body.setOffset(-14, -14);
 
         // 4. 플레이어 설정
-        this.speed = 200; // 맵이 커졌으므로 속도 증가
+        this.speed = 200;
         this.isJumping = false;
         this.jumpVelocity = 0;
 
@@ -27,7 +36,7 @@ export class Player extends Phaser.GameObjects.Container {
             down: Phaser.Input.Keyboard.KeyCodes.S,
             left: Phaser.Input.Keyboard.KeyCodes.A,
             right: Phaser.Input.Keyboard.KeyCodes.D,
-            space: Phaser.Input.Keyboard.KeyCodes.SPACE
+            space: Phaser.Input.Keyboard.KeyCodes.SPACE,
         });
     }
 
@@ -47,33 +56,51 @@ export class Player extends Phaser.GameObjects.Container {
             this.body.setVelocityY(this.speed);
         }
 
+        const isMoving = this.body.velocity.x !== 0 || this.body.velocity.y !== 0;
+
         // 대각선 이동 시 정규화
-        if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+        if (isMoving) {
             this.body.velocity.normalize().scale(this.speed);
         }
 
-        // === 2. 점프(Space) 로직 ===
-        // Space를 눌렀고, 현재 점프 중이 아닐 때
-        if (Phaser.Input.Keyboard.JustDown(this.cursors.space) && !this.isJumping) {
-            this.isJumping = true;
-            this.jumpVelocity = -12; // 위로 튀어오르는 속도
+        // === 2. 좌우 대칭 반전 및 Idle/Walk 애니메이션 ===
+        // 원본 스프라이트가 왼쪽(←)을 보고 있으므로 왼쪽 이동 시 flipX=false, 오른쪽 이동 시 flipX=true
+        if (this.body.velocity.x < 0) {
+            this.sprite.setFlipX(false);
+        } else if (this.body.velocity.x > 0) {
+            this.sprite.setFlipX(true);
         }
 
-        // 점프 진행 중일 때 (Z축 시뮬레이션)
+        if (isMoving) {
+            this.sprite.play('player-walk', true);
+        } else {
+            this.sprite.play('player-idle', true);
+        }
+
+        // === 3. 점프(Space) 로직 ===
+        if (Phaser.Input.Keyboard.JustDown(this.cursors.space) && !this.isJumping) {
+            this.isJumping = true;
+            this.jumpVelocity = -12;
+        }
+
         if (this.isJumping) {
             this.sprite.y += this.jumpVelocity;
-            this.jumpVelocity += 0.8; // 중력 적용 (점점 아래로 떨어짐)
+            this.jumpVelocity += 0.8;
 
-            // 원래 위치(바닥)에 닿으면 점프 종료
+            // 점프 높이에 따라 바닥 그림자 크기 축소
+            const heightRatio = Math.min(1, Math.abs(this.sprite.y) / 90);
+            const shadowScale = 1 - heightRatio * 0.5;
+            this.shadow.setScale(shadowScale);
+
             if (this.sprite.y >= 0) {
                 this.sprite.y = 0;
                 this.isJumping = false;
                 this.jumpVelocity = 0;
+                this.shadow.setScale(1);
             }
         }
 
-        // === 3. 깊이 정렬 (Y축 기준) ===
-        // 컨테이너 전체의 깊이를 설정하여 건물/벽과 겹칠 때 자연스럽게 보이도록 함
+        // === 4. 깊이 정렬 (Y축 기준) ===
         this.setDepth(this.y);
     }
 }

@@ -83,9 +83,9 @@
 - **Phase 3 (상점)**: Undertale 스타일 흑백 RPG 상점 씬, `BUY / SELL / TALK / QUIT`, 타자기 대사 효과, 상점 UI 중앙 도형 모델(`shop-center-placeholder`) 상호작용 애니메이션, `SaveSystem` 인벤토리/재화 연동
 
 ### ⏳ 남은 작업 (다음 진행 대상)
-1. **Phase 3.5 — Aseprite 그래픽 제작 및 교체 (`docs/ASSETS_GUIDE.md` 참고)**
-   - 바닥 타일(`64x32` 정마름모), 플레이어(`32x64`), 건물, 아이템, 상점 중앙 모델(`112x112`), 시네마 배경(`1200x600`)/NPC(`32x64`) PNG 교체
-   - 플레이어 걷기/점프/정지 애니메이션 적용
+1. **Phase 3.5 — 남은 Aseprite 그래픽 제작 및 교체 (`docs/ASSETS_GUIDE.md` 참고)**
+   - *(완료)* 바닥 타일(`Map_tile_01~03.png` `64x32`), 플레이어(`Player_Idle.png` / `Player_walk.png` `32x32` x 9프레임 + `flipX`) 적용 완료
+   - *(남음)* 외부 맵 건물(시네마/상점), 수집 아이템, 상점 중앙 모델(`112x112`), 시네마 배경(`1200x600`)/NPC(`32x64`) PNG 교체
 2. **Phase 4 — 실 브라우저 최종 테스트 및 배포**
    - Live Server에서 전체 흐름 최종 플레이 테스트 및 성능 점검
    - GitHub Pages 배포 설정

@@ -199,11 +199,12 @@ export class CinemaScene extends Phaser.Scene {
     // ─────────────────────────────────────────────────────────────────────────
     _setupPlayer() {
         this.physics.world.setBounds(50, 0, this.WORLD_WIDTH - 50, this.WORLD_HEIGHT);
-        this.playerSprite = this.physics.add.sprite(150, this.FLOOR_Y, 'player-placeholder');
+        this.playerSprite = this.physics.add.sprite(150, this.FLOOR_Y, 'player-idle');
         this.playerSprite.setOrigin(0.5, 1);
         this.playerSprite.body.setAllowGravity(false);
         this.playerSprite.setCollideWorldBounds(true);
         this.playerSprite.setDepth(10);
+        this.playerSprite.play('player-idle');
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -394,13 +395,24 @@ export class CinemaScene extends Phaser.Scene {
     update() {
         if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) {
             this.playerSprite.setVelocityX(0);
+            this.playerSprite.play('player-idle', true);
             return;
         }
 
-        // 좌우 이동
-        if (this.moveKeys.left.isDown)        this.playerSprite.setVelocityX(-180);
-        else if (this.moveKeys.right.isDown)  this.playerSprite.setVelocityX(180);
-        else                                   this.playerSprite.setVelocityX(0);
+        // 좌우 이동 + 스프라이트 좌우 대칭 & Idle/Walk 애니메이션
+        // (원본 스프라이트가 왼쪽을 바라보므로 왼쪽=flipX false, 오른쪽=flipX true)
+        if (this.moveKeys.left.isDown) {
+            this.playerSprite.setVelocityX(-180);
+            this.playerSprite.setFlipX(false);
+            this.playerSprite.play('player-walk', true);
+        } else if (this.moveKeys.right.isDown) {
+            this.playerSprite.setVelocityX(180);
+            this.playerSprite.setFlipX(true);
+            this.playerSprite.play('player-walk', true);
+        } else {
+            this.playerSprite.setVelocityX(0);
+            this.playerSprite.play('player-idle', true);
+        }
 
         // ── 근접 감지 ──────────────────────────────────────────────
         const nearNPC  = Math.abs(this.playerSprite.x - this.NPC_X) <= 65;

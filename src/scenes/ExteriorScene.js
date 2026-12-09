@@ -33,6 +33,9 @@ const BUILDINGS = [
 const BUILDING_PROXIMITY = 3.6;
 const ITEM_COLLECT_DIST  = 0.7;
 
+// 일반 바닥 타일 랜덤 풀 (01 기본 타일 비중을 높여 자연스러운 바닥 패턴 구성)
+const FLOOR_TILE_POOL = ['map-tile-01', 'map-tile-01', 'map-tile-02', 'map-tile-03'];
+
 function gridToIso(gx, gy) {
     return {
         x: ORIGIN_X + (gx - gy) * HALF_W,
@@ -70,11 +73,16 @@ export class ExteriorScene extends Phaser.Scene {
         for (let gy = 0; gy < MAP_SIZE; gy++) {
             for (let gx = 0; gx < MAP_SIZE; gx++) {
                 const { x: isoX, y: isoY } = gridToIso(gx, gy);
-                const tile = this.add.image(isoX, isoY, 'iso-tile');
-                tile.setDepth(isoY);
-
                 const isBorder  = gx === 0 || gx === MAP_SIZE - 1 || gy === 0 || gy === MAP_SIZE - 1;
                 const isSpecial = isSpecialZone(gx, gy);
+
+                // 외곽/특수 구역은 깔끔한 기본 타일(01), 일반 바닥은 01/02/03 랜덤 배치
+                const tileKey = (isBorder || isSpecial)
+                    ? 'map-tile-01'
+                    : Phaser.Utils.Array.GetRandom(FLOOR_TILE_POOL);
+
+                const tile = this.add.image(isoX, isoY, tileKey);
+                tile.setDepth(isoY);
 
                 if (isBorder) {
                     tile.setTint(0x333333);
@@ -121,7 +129,7 @@ export class ExteriorScene extends Phaser.Scene {
         const spawnGX = (data && data.spawnGX !== undefined) ? data.spawnGX : 20;
         const spawnGY = (data && data.spawnGY !== undefined) ? data.spawnGY : 20;
         const { x: startX, y: startY } = gridToIso(spawnGX, spawnGY);
-        this.player = new Player(this, startX, startY, 'player-placeholder');
+        this.player = new Player(this, startX, startY, 'player-idle');
         this.physics.add.collider(this.player, this.wallBodies);
 
         // ── 카메라 ────────────────────────────────────────────────────
@@ -135,6 +143,7 @@ export class ExteriorScene extends Phaser.Scene {
             if (!this.isNearBuilding || this.isTransitioning) return;
             this.isTransitioning = true;
             this.player.body.setVelocity(0);
+            this.player.sprite.play('player-idle', true);
             this.hud.showEnterPrompt(false);
 
             this.cameras.main.fadeOut(500, 0, 0, 0);

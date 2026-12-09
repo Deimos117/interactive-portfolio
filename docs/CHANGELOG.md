@@ -4,6 +4,24 @@
 
 ---
 
+## 2026-12-09 — Map 타일 및 Player 스프라이트 시트 적용 (Phase 3.5)
+
+### 추가
+- `assets/sprites/Map/Map_tile_01.png`, `Map_tile_02.png`, `Map_tile_03.png` (`64x32` 흑백 마름모 타일) 적용
+- `assets/sprites/Player/Player_Idle.png`, `Player_walk.png` (`288x32` = `32x32` x 9프레임 스프라이트 시트) 적용
+
+### 변경
+- `src/scenes/BootScene.js`: 임시 `iso-tile`, `player-placeholder` 도형 생성 제거 후 실제 Map PNG 3종 및 Player 스프라이트 시트 로드 + 전역 애니메이션(`player-idle`, `player-walk`) 등록
+- `src/objects/Player.js`:
+  - 이동/정지 상태에 따라 `player-walk` / `player-idle` 자동 전환
+  - 원본 스프라이트가 좌측(`←`) 기준이므로 왼쪽 이동 시 `flipX=false`, 오른쪽 이동 시 `flipX=true` 좌우 대칭 적용
+  - 흰 바닥 타일 위 시인성과 점프 높이 표현을 위해 발밑 그림자(`shadow`) 추가
+- `src/scenes/ExteriorScene.js`: 일반 바닥 타일에 `Map_tile_01~03` 랜덤 배치(외곽/특수구역은 `01` + `setTint`), 플레이어 텍스처 `player-idle` 적용
+- `src/scenes/CinemaScene.js`: 시네마 내부 2D 플레이어에도 `player-idle` / `player-walk` 애니메이션 및 A/D 좌우 대칭(`flipX`) 적용
+- `docs/TODO.md`, `docs/ASSETS_GUIDE.md`, `docs/HANDOFF_CLAUDE.md`: 적용 완료 항목 체크 및 최신 상태 반영
+
+---
+
 ## 2026-12-09 — Aseprite 그래픽 가이드 작성 및 문서 최신화
 
 ### 추가
