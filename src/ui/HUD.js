@@ -1,15 +1,16 @@
 /**
  * HUD (Heads-Up Display) - 화면에 고정되는 UI 요소들
- * - 재화(아이템) & 가방 카운터 + 현재 카메라 줌 표시
- * - 건물 근접 시 [E] 입장 안내
- * - 조작 가이드
+ * - [E] 건물 근접 상호작용 안내만 플레이 중 표시
+ * - 디버그 창(재화/가방/줌/조작가이드)은 SHOW_DEBUG_HUD = false 로 숨김 처리
  */
+const SHOW_DEBUG_HUD = false;
+
 export class HUD {
     constructor(scene) {
         this.scene = scene;
         const D = 1000;
 
-        // ── 재화 & 가방 & 줌 카운터 (우측 상단) ────────────────────────
+        // ── 디버그용 상태/가이드 창 (우측 상단 & 좌측 하단) ────────────
         const counterBox = scene.add.graphics();
         counterBox.lineStyle(2, 0xffffff, 1);
         counterBox.fillStyle(0x000000, 1);
@@ -18,7 +19,7 @@ export class HUD {
         counterBox.setScrollFactor(0).setDepth(D);
         counterBox.setPosition(scene.scale.width - 150, 10);
 
-        scene.add.text(scene.scale.width - 142, 16, 'ITEM COUNT', {
+        const itemLabel = scene.add.text(scene.scale.width - 142, 16, 'ITEM COUNT', {
             fontSize: '10px', fill: '#888888', fontFamily: 'Courier New'
         }).setScrollFactor(0).setDepth(D + 1);
 
@@ -34,7 +35,6 @@ export class HUD {
             fontSize: '10px', fill: '#888888', fontFamily: 'Courier New'
         }).setScrollFactor(0).setDepth(D + 1);
 
-        // ── 조작 가이드 (좌측 하단) ──────────────────────────────────
         const guideBox = scene.add.graphics();
         guideBox.lineStyle(2, 0xffffff, 1);
         guideBox.fillStyle(0x000000, 1);
@@ -43,7 +43,7 @@ export class HUD {
         guideBox.setScrollFactor(0).setDepth(D);
         guideBox.setPosition(10, scene.scale.height - 96);
 
-        scene.add.text(16, scene.scale.height - 90, [
+        const guideText = scene.add.text(16, scene.scale.height - 90, [
             'WASD  : MOVE',
             'SPACE : JUMP',
             'E     : INTERACT',
@@ -51,6 +51,9 @@ export class HUD {
         ], {
             fontSize: '10px', fill: '#aaaaaa', fontFamily: 'Courier New', lineSpacing: 5
         }).setScrollFactor(0).setDepth(D + 1);
+
+        [counterBox, itemLabel, this.itemCountText, this.bagCountText, this.zoomText, guideBox, guideText]
+            .forEach((obj) => obj.setVisible(SHOW_DEBUG_HUD));
 
         // ── [E] 건물 근접 안내 (화면 하단 중앙) ─────────────────────
         this.eKeyBox = scene.add.graphics();

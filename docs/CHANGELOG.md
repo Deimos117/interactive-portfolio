@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-14 — 디버그 디스플레이 요소 숨김 처리
+
+### 변경
+- `src/ui/HUD.js`: `SHOW_DEBUG_HUD = false` 적용으로 외부 맵 우상단 상태창(`ITEM COUNT`/`BAG`/`ZOOM`) 및 좌하단 조작 가이드 숨김 (`[E]` 상호작용 안내만 유지)
+- `src/scenes/CinemaScene.js`: `SHOW_DEBUG_HUD = false` 적용으로 좌상단 씬 정보창, 우상단 카메라 상태창, 좌하단 조작 가이드, `NPC`/`EXIT` 라벨 숨김 (`[I] 작품 상세 설명 ▲` 및 슬라이드업 작품 설명 란, `[E]` 상호작용 안내는 유지)
+- `src/scenes/TitleScene.js`: `SHOW_DEBUG_HUD = false` 적용으로 프로토타입 부제, 저장 데이터 요약 줄, 하단 조작 가이드 숨김
+- `src/scenes/ShopScene.js`: 상점 UI 전체 유지
+
+---
+
 ## 2026-12-14 — 건물/아이템/NPC 스프라이트 적용 · 카메라 줌/이동 · 타일 겹침 및 영상 재생 오류 수정
 
 ### 추가

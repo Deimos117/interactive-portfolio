@@ -3,6 +3,7 @@ import { MEDIA_WORKS } from '../data/mediaData.js';
 const CINEMA_MIN_ZOOM = 0.65;
 const CINEMA_MAX_ZOOM = 2.5;
 const CINEMA_DEFAULT_ZOOM = 1.0;
+const SHOW_DEBUG_HUD = false;
 
 export class CinemaScene extends Phaser.Scene {
     constructor() {
@@ -104,7 +105,7 @@ export class CinemaScene extends Phaser.Scene {
         g.strokeRect(40, this.FLOOR_Y - 100, 60, 100);
         this.add.text(70, this.FLOOR_Y - 110, 'EXIT', {
             fontSize: '9px', fill: '#555555', fontFamily: 'Courier New'
-        }).setOrigin(0.5);
+        }).setOrigin(0.5).setVisible(SHOW_DEBUG_HUD);
 
         g.setScrollFactor(1).setDepth(0);
     }
@@ -205,7 +206,7 @@ export class CinemaScene extends Phaser.Scene {
 
         this.add.text(this.NPC_X, this.FLOOR_Y - 38, 'NPC', {
             fontSize: '10px', fill: '#888888', fontFamily: 'Courier New'
-        }).setOrigin(0.5).setDepth(5);
+        }).setOrigin(0.5).setDepth(5).setVisible(SHOW_DEBUG_HUD);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -229,15 +230,15 @@ export class CinemaScene extends Phaser.Scene {
         const H = this.scale.height;
         const D = 1000;
 
-        // 씬 이름 (좌상단)
+        // 씬 이름 (좌상단 디버그 창)
         const topBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(10, 10);
         topBox.lineStyle(2, 0xffffff, 1).fillStyle(0x000000, 1)
               .fillRect(0, 0, 190, 45).strokeRect(0, 0, 190, 45);
-        this.add.text(14, 14, ['시네마 내부 맵', '(2D 횡스크롤)'], {
+        const topText = this.add.text(14, 14, ['시네마 내부 맵', '(2D 횡스크롤)'], {
             fontSize: '10px', fill: '#ffffff', fontFamily: 'Courier New', lineSpacing: 4
         }).setScrollFactor(0).setDepth(D + 1);
 
-        // 카메라 상태 (우상단)
+        // 카메라 상태 (우상단 디버그 창)
         const camBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(W - 156, 10);
         camBox.lineStyle(2, 0xffffff, 1).fillStyle(0x000000, 1)
               .fillRect(0, 0, 146, 54).strokeRect(0, 0, 146, 54);
@@ -248,11 +249,11 @@ export class CinemaScene extends Phaser.Scene {
             fontSize: '10px', fill: '#aaaaaa', fontFamily: 'Courier New'
         }).setScrollFactor(0).setDepth(D + 1);
 
-        // 조작 가이드 (좌하단)
+        // 조작 가이드 (좌하단 디버그 창)
         const guideBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(10, H - 90);
         guideBox.lineStyle(2, 0xffffff, 1).fillStyle(0x000000, 1)
                 .fillRect(0, 0, 224, 80).strokeRect(0, 0, 224, 80);
-        this.add.text(16, H - 84, [
+        const guideText = this.add.text(16, H - 84, [
             'A / D        : 이동 (카메라 추적)',
             '방향키/드래그 : 시점 자유 이동',
             '휠 / +,- / 0 : 확대·축소·초기화',
@@ -260,6 +261,9 @@ export class CinemaScene extends Phaser.Scene {
         ], {
             fontSize: '10px', fill: '#aaaaaa', fontFamily: 'Courier New', lineSpacing: 5
         }).setScrollFactor(0).setDepth(D + 1);
+
+        [topBox, topText, camBox, this.camModeText, this.camZoomText, guideBox, guideText]
+            .forEach((obj) => obj.setVisible(SHOW_DEBUG_HUD));
 
         // [E] 프롬프트 (하단 중앙)
         this.eBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(W / 2, H - 50);

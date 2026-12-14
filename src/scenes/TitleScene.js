@@ -1,5 +1,7 @@
 import { SaveSystem } from '../systems/SaveSystem.js';
 
+const SHOW_DEBUG_HUD = false;
+
 /**
  * 타이틀 화면 씬
  * - assets/images/menuwall.png 배경 활용
@@ -51,7 +53,7 @@ export class TitleScene extends Phaser.Scene {
             fontFamily: 'Courier New',
             stroke: '#000000',
             strokeThickness: 4,
-        }).setOrigin(0.5).setDepth(2);
+        }).setOrigin(0.5).setDepth(2).setVisible(SHOW_DEBUG_HUD);
 
         // ── 세이브 여부 확인 ─────────────────────────────────────────
         const save = SaveSystem.load();
@@ -67,7 +69,7 @@ export class TitleScene extends Phaser.Scene {
               ]
             : [{ label: 'START', action: () => this._startGame() }];
 
-        if (hasSave) {
+        if (hasSave && SHOW_DEBUG_HUD) {
             const bagTotal = Object.values(save.inventory).reduce((s, q) => s + q, 0);
             this.add.text(W / 2, 305, `SAVED DATA  |  ITEM: ${save.itemCount}  ·  BAG: ${bagTotal}`, {
                 fontSize: '12px',
@@ -126,7 +128,7 @@ export class TitleScene extends Phaser.Scene {
             fontFamily: 'Courier New',
             stroke: '#000000',
             strokeThickness: 4,
-        }).setOrigin(0.5).setDepth(2);
+        }).setOrigin(0.5).setDepth(2).setVisible(SHOW_DEBUG_HUD);
 
         // 키보드 입력
         ['UP', 'W'].forEach((k) => this.input.keyboard.on(`keydown-${k}`, () => this._moveVertical(-1)));
