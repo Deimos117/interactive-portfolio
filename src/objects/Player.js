@@ -100,7 +100,7 @@ export class Player extends Phaser.GameObjects.Container {
             }
         }
 
-        // === 4. 깊이 정렬 (Y축 기준) ===
-        this.setDepth(this.y);
+        // === 4. 깊이 정렬 (타일=0, 아이템=10, 건물=20, 플레이어=100+ 로 항상 가장 앞에 표시) ===
+        this.setDepth(100 + (this.y + 800) * 0.001);
     }
 }

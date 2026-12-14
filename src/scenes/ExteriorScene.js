@@ -13,6 +13,11 @@ const HALF_H = TILE_H / 2;
 const ORIGIN_X = 0;
 const ORIGIN_Y = -(MAP_SIZE * HALF_H);
 
+// ── 카메라 줌 설정 ────────────────────────────────────────────────────────
+const DEFAULT_ZOOM = 1.2;
+const MIN_ZOOM     = 0.5;
+const MAX_ZOOM     = 2.5;
+
 // ── 아이템 배치 (20개, 래퍼런스 동일) ────────────────────────────────────
 const INITIAL_ITEM_POSITIONS = [
     { x: 10, y: 10 }, { x: 12, y: 22 }, { x: 16, y: 14 }, { x: 14, y: 30 },
@@ -22,15 +27,13 @@ const INITIAL_ITEM_POSITIONS = [
     { x: 35, y: 18 }, { x: 22, y: 26 }, { x: 7, y: 20 },  { x: 29, y: 7 },
 ];
 
-// ── 건물 배치 ─────────────────────────────────────────────────────────────
+// ── 건물 배치 (각 5x5 특수 구역 중앙에 128x128 건물 1채씩 배치) ──────────
 const BUILDINGS = [
-    { name: 'cinema', gx: 6,  gy: 34 },
-    { name: 'cinema', gx: 8,  gy: 36 },
-    { name: 'shop',   gx: 34, gy: 6  },
-    { name: 'shop',   gx: 36, gy: 8  },
+    { name: 'cinema', gx: 6.5,  gy: 34.5, tex: 'building-cinema' },
+    { name: 'shop',   gx: 34.5, gy: 6.5,  tex: 'building-shop'   },
 ];
 
-const BUILDING_PROXIMITY = 3.6;
+const BUILDING_PROXIMITY = 3.8;
 const ITEM_COLLECT_DIST  = 0.7;
 
 // 일반 바닥 타일 랜덤 풀 (01 기본 타일 비중을 높여 자연스러운 바닥 패턴 구성)
@@ -64,10 +67,12 @@ export class ExteriorScene extends Phaser.Scene {
         this.isTransitioning  = false;
         this.isNearBuilding   = false;
         this.nearBuildingType = null;
-        this.cameras.main.setBackgroundColor('#111111');
-        this.cameras.main.fadeIn(500, 0, 0, 0); // 씬 진입 시 페이드 인
+        this.zoomLevel        = DEFAULT_ZOOM;
 
-        // ── 타일 맵 렌더링 ───────────────────────────────────────────
+        this.cameras.main.setBackgroundColor('#111111');
+        this.cameras.main.setZoom(this.zoomLevel);
+
+        // ── 타일 맵 렌더링 (depth 0.000 ~ 0.078: 항상 바닥 최하위) ────
         this.wallBodies = [];
 
         for (let gy = 0; gy < MAP_SIZE; gy++) {
@@ -76,13 +81,12 @@ export class ExteriorScene extends Phaser.Scene {
                 const isBorder  = gx === 0 || gx === MAP_SIZE - 1 || gy === 0 || gy === MAP_SIZE - 1;
                 const isSpecial = isSpecialZone(gx, gy);
 
-                // 외곽/특수 구역은 깔끔한 기본 타일(01), 일반 바닥은 01/02/03 랜덤 배치
                 const tileKey = (isBorder || isSpecial)
                     ? 'map-tile-01'
                     : Phaser.Utils.Array.GetRandom(FLOOR_TILE_POOL);
 
                 const tile = this.add.image(isoX, isoY, tileKey);
-                tile.setDepth(isoY);
+                tile.setDepth((gx + gy) * 0.001);
 
                 if (isBorder) {
                     tile.setTint(0x333333);
@@ -94,26 +98,12 @@ export class ExteriorScene extends Phaser.Scene {
             }
         }
 
-        // ── 건물 오브젝트 (삼각형 모델) ──────────────────────────────
+        // ── 건물 오브젝트 (128x128 픽셀아트 스프라이트) ───────────────
         for (const b of BUILDINGS) {
             const { x: bx, y: by } = gridToIso(b.gx, b.gy);
-            const g = this.add.graphics();
-            g.fillStyle(0x111111, 1);
-            g.beginPath();
-            g.moveTo(0, -4); g.lineTo(10, 0); g.lineTo(0, 4); g.lineTo(-10, 0);
-            g.closePath(); g.fillPath();
-            g.fillStyle(0xffffff, 1);
-            g.lineStyle(1, 0x000000, 1);
-            g.beginPath();
-            g.moveTo(0, -28); g.lineTo(HALF_W, 0); g.lineTo(-HALF_W, 0);
-            g.closePath(); g.fillPath(); g.strokePath();
-            g.setPosition(bx, by).setDepth(by + 1);
-
-            // 건물 이름 라벨
-            const label = b.name === 'cinema' ? 'CINEMA' : 'SHOP';
-            this.add.text(bx, by - 36, label, {
-                fontSize: '9px', fill: '#888888', fontFamily: 'Courier New'
-            }).setOrigin(0.5).setDepth(by + 2);
+            const building = this.add.image(bx, by, b.tex);
+            building.setOrigin(0.5, 1);
+            building.setDepth(20 + (by + 800) * 0.001);
         }
 
         // ── 아이템 배치 (아직 수집하지 않은 아이템만 스폰) ────────────
@@ -125,18 +115,45 @@ export class ExteriorScene extends Phaser.Scene {
             }
         });
 
-        // ── 플레이어 (기본: 맵 중앙 20,20 / 씬 복귀 시 지정 위치) ───
+        // ── 플레이어 (depth 100+: 타일/아이템/건물보다 항상 가장 앞에 표시) ─
         const spawnGX = (data && data.spawnGX !== undefined) ? data.spawnGX : 20;
         const spawnGY = (data && data.spawnGY !== undefined) ? data.spawnGY : 20;
         const { x: startX, y: startY } = gridToIso(spawnGX, spawnGY);
         this.player = new Player(this, startX, startY, 'player-idle');
         this.physics.add.collider(this.player, this.wallBodies);
 
-        // ── 카메라 ────────────────────────────────────────────────────
-        this.cameras.main.startFollow(this.player, true, 0.05, 0.05);
+        // ── 메인 카메라: 캐릭터 중심 추적 ────────────────────────────
+        this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
 
-        // ── HUD ───────────────────────────────────────────────────────
+        // ── HUD 생성 + 전용 UI 카메라 분리 (줌 시 HUD 크기 고정) ──────
+        const worldObjects = [...this.children.list];
         this.hud = new HUD(this);
+        const hudObjects = this.children.list.slice(worldObjects.length);
+
+        this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+        this.cameras.main.ignore(hudObjects);
+        this.uiCamera.ignore(worldObjects);
+
+        this.cameras.main.fadeIn(500, 0, 0, 0);
+        this.uiCamera.fadeIn(500, 0, 0, 0);
+
+        // ── 마우스 휠 / 키보드(+,-,0) 카메라 줌 조작 ─────────────────
+        this.input.on('wheel', (_pointer, _gameObjects, _deltaX, deltaY) => {
+            if (this.isTransitioning) return;
+            const factor = deltaY < 0 ? 1.1 : 1 / 1.1;
+            this._setZoom(this.zoomLevel * factor);
+        });
+
+        this.input.keyboard.on('keydown', (event) => {
+            if (this.isTransitioning) return;
+            if (event.key === '+' || event.key === '=') {
+                this._setZoom(this.zoomLevel * 1.12);
+            } else if (event.key === '-' || event.key === '_') {
+                this._setZoom(this.zoomLevel / 1.12);
+            } else if (event.key === '0') {
+                this._setZoom(DEFAULT_ZOOM);
+            }
+        });
 
         // ── E 키: 건물 입장 (동일한 페이드 전환 애니메이션) ─────────
         this.input.keyboard.on('keydown-E', () => {
@@ -147,6 +164,7 @@ export class ExteriorScene extends Phaser.Scene {
             this.hud.showEnterPrompt(false);
 
             this.cameras.main.fadeOut(500, 0, 0, 0);
+            this.uiCamera.fadeOut(500, 0, 0, 0);
             this.cameras.main.once('camerafadeoutcomplete', () => {
                 if (this.nearBuildingType === 'cinema') {
                     this.scene.start('CinemaScene');
@@ -162,6 +180,19 @@ export class ExteriorScene extends Phaser.Scene {
         const bagTotal = Object.values(save.inventory).reduce((sum, q) => sum + q, 0);
         this.hud.setItemCount(this.itemCount);
         this.hud.setBagCount(bagTotal);
+        this.hud.setZoom(this.zoomLevel);
+    }
+
+    _setZoom(targetZoom) {
+        this.zoomLevel = Phaser.Math.Clamp(Number(targetZoom.toFixed(2)), MIN_ZOOM, MAX_ZOOM);
+        this.tweens.killTweensOf(this.cameras.main);
+        this.tweens.add({
+            targets: this.cameras.main,
+            zoom: this.zoomLevel,
+            duration: 120,
+            ease: 'Cubic.easeOut',
+        });
+        this.hud.setZoom(this.zoomLevel);
     }
 
     _spawnItem(gx, gy, itemKey) {

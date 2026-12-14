@@ -84,8 +84,8 @@
 
 ### ⏳ 남은 작업 (다음 진행 대상)
 1. **Phase 3.5 — 남은 Aseprite 그래픽 제작 및 교체 (`docs/ASSETS_GUIDE.md` 참고)**
-   - *(완료)* 바닥 타일(`Map_tile_01~03.png` `64x32`), 플레이어(`Player_Idle.png` / `Player_walk.png` `32x32` x 9프레임 + `flipX`) 적용 완료
-   - *(남음)* 외부 맵 건물(시네마/상점), 수집 아이템, 상점 중앙 모델(`112x112`), 시네마 배경(`1200x600`)/NPC(`32x64`) PNG 교체
+   - *(완료)* 바닥 타일(`Map_tile_01~03.png`), 플레이어(`Player_Idle.png` / `Player_walk.png`), 외부 건물(`Map_building_Cinema/Shop.png`), 수집 아이템(`Item_burger.png`), 시네마 NPC(`NPC_Cinema.png`) 적용 완료
+   - *(남음)* 상점 중앙 모델(`112x112`), 시네마 배경(`1200x600`) PNG 교체
 2. **Phase 4 — 실 브라우저 최종 테스트 및 배포**
    - Live Server에서 전체 흐름 최종 플레이 테스트 및 성능 점검
    - GitHub Pages 배포 설정

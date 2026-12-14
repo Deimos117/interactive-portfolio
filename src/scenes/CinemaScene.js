@@ -1,26 +1,18 @@
 import { MEDIA_WORKS } from '../data/mediaData.js';
 
+const CINEMA_MIN_ZOOM = 0.65;
+const CINEMA_MAX_ZOOM = 2.5;
+const CINEMA_DEFAULT_ZOOM = 1.0;
+
 export class CinemaScene extends Phaser.Scene {
     constructor() {
         super({ key: 'CinemaScene' });
     }
 
-    preload() {
-        // 영상은 시네마 씬에 진입할 때만 로드 (성능 최적화)
-        if (!this.cache.video.exists('cinema-video')) {
-            this.load.video('cinema-video', 'assets/video/LAI.mp4');
-        }
-    }
-
     create() {
-        // 씬 월드 크기 설정
         this.WORLD_WIDTH  = 1200;
         this.WORLD_HEIGHT = 600;
-        this.FLOOR_Y      = 432; // 화면 높이의 72%
-
-        // 카메라 범위 설정 + 페이드 인
-        this.cameras.main.setBounds(0, 0, this.WORLD_WIDTH, this.WORLD_HEIGHT);
-        this.cameras.main.fadeIn(500, 0, 0, 0);
+        this.FLOOR_Y      = 432;
 
         // 상태 변수
         this.isNearNPC       = false;
@@ -29,57 +21,68 @@ export class CinemaScene extends Phaser.Scene {
         this.isDetailOpen    = false;
         this.isVideoPlaying  = false;
         this.isVideoPaused   = false;
+        this.isVideoMuted    = false;
         this.isTransitioning = false;
 
-        // 현재 선택된 작품 정보 (기본 첫 작품)
-        this.currentWork = MEDIA_WORKS[0];
+        // 카메라 상태
+        this.zoomLevel    = CINEMA_DEFAULT_ZOOM;
+        this.isCameraFree = false;
+        this.isDragging   = false;
+        this.dragStart    = { x: 0, y: 0 };
+        this.camStart     = { x: 0, y: 0 };
 
-        // NPC / 출구 X 좌표 (래퍼런스 동일)
+        this.currentWork = MEDIA_WORKS[0];
         this.NPC_X  = 1080;
         this.EXIT_X = 70;
 
-        // ───────────────── 그리기 순서 ─────────────────
-        this._drawBackground(); // 1. 배경 (나중에 이미지로 대체)
-        this._setupScreen();    // 2. 시네마 스크린 + 영상 + 컨트롤바
-        this._setupNPC();       // 3. NPC
-        this._setupPlayer();    // 4. 플레이어 (카메라 follow 전에 필요)
-        this._setupHUD();       // 5. HUD + 하단 상세 설명 레이어 버튼
-        this._setupDetailSheet(); // 6. 슬라이드업 상세 설명 오버레이
-        this._setupKeys();      // 7. 키 입력
+        // ── 월드 오브젝트 생성 ────────────────────────────────────────
+        this._drawBackground();
+        this._setupScreen();
+        this._setupNPC();
+        this._setupPlayer();
 
-        // 카메라가 플레이어를 좌우로 따라다님 (부드럽게)
+        // 월드 카메라 설정 (캐릭터 중심 추적)
+        this.cameras.main.setBackgroundColor('#000000');
+        this.cameras.main.setBounds(0, 0, this.WORLD_WIDTH, this.WORLD_HEIGHT);
+        this.cameras.main.setZoom(this.zoomLevel);
         this.cameras.main.startFollow(this.playerSprite, false, 0.08, 0.08);
 
-        // 씬 종료 시 영상 리소스 안전 정리
+        // ── UI 오브젝트 생성 + 전용 UI 카메라 분리 ───────────────────
+        const worldObjects = [...this.children.list];
+        this._setupHUD();
+        this._setupDetailSheet();
+        const uiObjects = this.children.list.slice(worldObjects.length);
+
+        this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+        this.cameras.main.ignore(uiObjects);
+        this.uiCamera.ignore(worldObjects);
+
+        this.cameras.main.fadeIn(500, 0, 0, 0);
+        this.uiCamera.fadeIn(500, 0, 0, 0);
+
+        this._setupKeys();
+        this._setupCameraControls();
+
+        // 씬 종료 시 영상 및 캔버스 텍스처 안전 정리
         this.events.once('shutdown', () => {
-            if (this.cinemaVideo) {
-                this.cinemaVideo.stop();
-            }
+            this._cleanupVideo();
         });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 배경 그리기 (임시 그래픽)
-    // ─────────────────────────────────────────────────────────────────────────
-    // ⚠️ TODO: 나중에 이미지로 대체합니다.
-    // 아래 _drawBackground() 메서드 전체를 삭제하고 다음 코드로 교체하세요:
-    //
-    //   this.add.image(0, 0, 'cinema-interior').setOrigin(0).setScrollFactor(1);
-    //
-    // 단, NPC / 스크린 / 출구 오브젝트 위치 좌표는 그대로 유지하면 됩니다.
+    // TODO: 이미지 준비 시 아래 메서드를 지우고 아래 한 줄로 교체하세요:
+    //   this.add.image(0, 0, 'cinema-interior').setOrigin(0).setScrollFactor(1).setDepth(0);
     // ─────────────────────────────────────────────────────────────────────────
     _drawBackground() {
         const g = this.add.graphics();
 
-        // 전체 배경 (검정)
         g.fillStyle(0x000000, 1);
         g.fillRect(0, 0, this.WORLD_WIDTH, this.WORLD_HEIGHT);
 
-        // 천장 구조물 라인
         g.lineStyle(2, 0x333333, 1);
         g.strokePoints([{ x: 0, y: 60 }, { x: this.WORLD_WIDTH, y: 60 }], false);
 
-        // 천장 조명 (케이블 + 사각형 등)
         g.lineStyle(1, 0x222222, 1);
         for (let lx = 120; lx < this.WORLD_WIDTH; lx += 160) {
             g.strokePoints([{ x: lx, y: 60 }, { x: lx, y: 90 }], false);
@@ -87,17 +90,14 @@ export class CinemaScene extends Phaser.Scene {
             g.fillRect(lx - 4, 90, 8, 4);
         }
 
-        // 프로젝터 빛줄기 (반투명 삼각형)
         g.fillStyle(0xffffff, 0.05);
         g.fillTriangle(100, 50, 340, 100, 860, 100);
 
-        // 바닥 (짙은 회색)
         g.fillStyle(0x1a1a1a, 1);
         g.fillRect(0, this.FLOOR_Y, this.WORLD_WIDTH, this.WORLD_HEIGHT - this.FLOOR_Y);
         g.lineStyle(1, 0x333333, 1);
         g.strokePoints([{ x: 0, y: this.FLOOR_Y }, { x: this.WORLD_WIDTH, y: this.FLOOR_Y }], false);
 
-        // 출구 도어 (좌측 벽에 그린 문 모양)
         g.fillStyle(0x222222, 1);
         g.fillRect(40, this.FLOOR_Y - 100, 60, 100);
         g.lineStyle(2, 0x555555, 1);
@@ -106,28 +106,28 @@ export class CinemaScene extends Phaser.Scene {
             fontSize: '9px', fill: '#555555', fontFamily: 'Courier New'
         }).setOrigin(0.5);
 
-        g.setScrollFactor(1);
-        g.setDepth(0);
+        g.setScrollFactor(1).setDepth(0);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 시네마 스크린 + 영상 오브젝트 + 하단 컨트롤 바
+    // 시네마 스크린 + HTML5 <video> 기반 CanvasTexture 재생기
+    // (Phaser 3.60 Video.setDisplaySize(width=0) 및 XHR Blob 로딩 오류 근본 해결)
     // ─────────────────────────────────────────────────────────────────────────
     _setupScreen() {
         const SX = 280, SY = 80, SW = 560, SH = 220;
-        this.screenRect = { x: SX, y: SY, w: SW, h: SH };
+        const innerW = SW - 12;
+        const innerH = SH - 12;
+        this.screenRect = { x: SX, y: SY, w: SW, h: SH, innerW, innerH };
 
-        // 스크린 테두리 그래픽
         const sg = this.add.graphics();
         sg.fillStyle(0x111111, 1);
         sg.fillRect(SX, SY, SW, SH);
         sg.lineStyle(2, 0xffffff, 1);
         sg.strokeRect(SX, SY, SW, SH);
         sg.lineStyle(1, 0x444444, 1);
-        sg.strokeRect(SX + 6, SY + 6, SW - 12, SH - 12);
+        sg.strokeRect(SX + 6, SY + 6, innerW, innerH);
         sg.setDepth(1);
 
-        // 대기 텍스트 (영상 미재생 시)
         this.screenIdleText = this.add.text(SX + SW / 2, SY + SH / 2,
             'CINEMA THEATER\n\n[ 우측 NPC에게 E키로 작품 선택 ]', {
                 fontSize: '13px', fill: '#666666', fontFamily: 'Courier New',
@@ -135,67 +135,81 @@ export class CinemaScene extends Phaser.Scene {
             }
         ).setOrigin(0.5).setDepth(2);
 
-        // Phaser Video 게임 오브젝트
-        try {
-            this.cinemaVideo = this.add.video(SX + SW / 2, SY + SH / 2, 'cinema-video');
-            this.cinemaVideo.setDisplaySize(SW - 12, SH - 12);
-            this.cinemaVideo.setVisible(false);
-            this.cinemaVideo.setDepth(2);
-            this.cinemaVideo.setInteractive({ cursor: 'pointer' });
-            this.cinemaVideo.on('pointerup', () => {
-                if (this.isVideoPlaying && !this.isPortfolioOpen && !this.isDetailOpen) {
-                    this._togglePauseVideo();
-                }
-            });
-        } catch (e) {
-            console.warn('[CinemaScene] 영상 로드 실패:', e);
-            this.cinemaVideo = null;
-        }
+        // HTML5 <video> 엘리먼트 생성 (스트리밍 재생)
+        this.videoEl = document.createElement('video');
+        this.videoEl.src = this.currentWork.videoPath;
+        this.videoEl.loop = true;
+        this.videoEl.playsInline = true;
+        this.videoEl.preload = 'auto';
+        this.videoEl.addEventListener('error', () => {
+            console.error('[CinemaScene] 영상 로드 오류:', this.videoEl?.error);
+        });
 
-        // 스크린 아래 미니 제어 바 (재생 중일 때만 표시)
+        // Phaser CanvasTexture 생성
+        if (this.textures.exists('cinema-screen-tex')) {
+            this.textures.remove('cinema-screen-tex');
+        }
+        this.screenCanvasTex = this.textures.createCanvas('cinema-screen-tex', innerW, innerH);
+        this.videoScreenSprite = this.add.image(SX + SW / 2, SY + SH / 2, 'cinema-screen-tex')
+            .setVisible(false)
+            .setDepth(2)
+            .setInteractive({ cursor: 'pointer' });
+
+        this.videoScreenSprite.on('pointerup', () => {
+            if (!this.isDragging && this.isVideoPlaying && !this.isPortfolioOpen && !this.isDetailOpen) {
+                this._togglePauseVideo();
+            }
+        });
+
+        // 스크린 아래 미니 제어 바
         const ctrlY = SY + SH + 16;
         this.videoCtrlContainer = this.add.container(SX + SW / 2, ctrlY).setDepth(4).setVisible(false);
 
         const ctrlBg = this.add.graphics();
         ctrlBg.fillStyle(0x000000, 0.9).lineStyle(1, 0x666666, 1);
-        ctrlBg.fillRect(-195, -12, 390, 24).strokeRect(-195, -12, 390, 24);
+        ctrlBg.fillRect(-235, -12, 470, 24).strokeRect(-235, -12, 470, 24);
 
-        this.pauseBtn = this.add.text(-120, 0, '[Space] 일시정지', {
+        this.pauseBtn = this.add.text(-165, 0, '[Space] 일시정지', {
             fontSize: '10px', fill: '#ffffff', fontFamily: 'Courier New'
         }).setOrigin(0.5).setInteractive({ cursor: 'pointer' });
         this.pauseBtn.on('pointerup', () => this._togglePauseVideo());
 
-        const restartBtn = this.add.text(20, 0, '[R] 처음부터', {
+        this.muteBtn = this.add.text(-45, 0, '[M] 소리끔', {
+            fontSize: '10px', fill: '#cccccc', fontFamily: 'Courier New'
+        }).setOrigin(0.5).setInteractive({ cursor: 'pointer' });
+        this.muteBtn.on('pointerup', () => this._toggleMuteVideo());
+
+        const restartBtn = this.add.text(65, 0, '[R] 처음부터', {
             fontSize: '10px', fill: '#cccccc', fontFamily: 'Courier New'
         }).setOrigin(0.5).setInteractive({ cursor: 'pointer' });
         restartBtn.on('pointerup', () => this._restartVideo());
 
-        const stopBtn = this.add.text(135, 0, '[X] 상영 종료', {
+        const stopBtn = this.add.text(175, 0, '[X] 상영 종료', {
             fontSize: '10px', fill: '#cccccc', fontFamily: 'Courier New'
         }).setOrigin(0.5).setInteractive({ cursor: 'pointer' });
         stopBtn.on('pointerup', () => this._stopVideo());
 
-        this.videoCtrlContainer.add([ctrlBg, this.pauseBtn, restartBtn, stopBtn]);
+        this.videoCtrlContainer.add([ctrlBg, this.pauseBtn, this.muteBtn, restartBtn, stopBtn]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // NPC (우측, 흰 원 - 래퍼런스 디자인)
+    // 시네마 NPC (NPC_Cinema.png 640x32 -> 32x32 x 20프레임)
     // ─────────────────────────────────────────────────────────────────────────
     _setupNPC() {
-        const ng = this.add.graphics();
-        ng.fillStyle(0xffffff, 1);
-        ng.lineStyle(1, 0x000000, 1);
-        ng.fillCircle(0, 0, 8);
-        ng.strokeCircle(0, 0, 8);
-        ng.setPosition(this.NPC_X, this.FLOOR_Y - 8).setDepth(5);
+        const npc = this.add.sprite(this.NPC_X, this.FLOOR_Y, 'npc-cinema')
+            .setOrigin(0.5, 1)
+            .setDepth(5);
+        if (this.anims.exists('npc-cinema-idle')) {
+            npc.play('npc-cinema-idle');
+        }
 
-        this.add.text(this.NPC_X, this.FLOOR_Y - 28, 'NPC', {
+        this.add.text(this.NPC_X, this.FLOOR_Y - 38, 'NPC', {
             fontSize: '10px', fill: '#888888', fontFamily: 'Courier New'
         }).setOrigin(0.5).setDepth(5);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2D 플레이어 (좌우 이동만)
+    // 2D 플레이어 (좌우 이동 + Idle/Walk 애니메이션 + 좌우 대칭)
     // ─────────────────────────────────────────────────────────────────────────
     _setupPlayer() {
         this.physics.world.setBounds(50, 0, this.WORLD_WIDTH - 50, this.WORLD_HEIGHT);
@@ -208,12 +222,12 @@ export class CinemaScene extends Phaser.Scene {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // HUD + 하단 상세 설명 레이어 버튼
+    // HUD + 하단 상세 설명 레이어 버튼 (UI 카메라 전용)
     // ─────────────────────────────────────────────────────────────────────────
     _setupHUD() {
         const W = this.scale.width;
         const H = this.scale.height;
-        const D = 110;
+        const D = 1000;
 
         // 씬 이름 (좌상단)
         const topBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(10, 10);
@@ -223,11 +237,27 @@ export class CinemaScene extends Phaser.Scene {
             fontSize: '10px', fill: '#ffffff', fontFamily: 'Courier New', lineSpacing: 4
         }).setScrollFactor(0).setDepth(D + 1);
 
+        // 카메라 상태 (우상단)
+        const camBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(W - 156, 10);
+        camBox.lineStyle(2, 0xffffff, 1).fillStyle(0x000000, 1)
+              .fillRect(0, 0, 146, 54).strokeRect(0, 0, 146, 54);
+        this.camModeText = this.add.text(W - 148, 16, 'CAM  : FOLLOW', {
+            fontSize: '10px', fill: '#ffffff', fontFamily: 'Courier New', fontStyle: 'bold'
+        }).setScrollFactor(0).setDepth(D + 1);
+        this.camZoomText = this.add.text(W - 148, 34, 'ZOOM : 100%  [0]', {
+            fontSize: '10px', fill: '#aaaaaa', fontFamily: 'Courier New'
+        }).setScrollFactor(0).setDepth(D + 1);
+
         // 조작 가이드 (좌하단)
-        const guideBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(10, H - 72);
+        const guideBox = this.add.graphics().setScrollFactor(0).setDepth(D).setPosition(10, H - 90);
         guideBox.lineStyle(2, 0xffffff, 1).fillStyle(0x000000, 1)
-                .fillRect(0, 0, 195, 62).strokeRect(0, 0, 195, 62);
-        this.add.text(14, H - 68, ['A / D : 이동', 'E     : 상호작용 / 나가기', 'I     : 작품 상세 설명'], {
+                .fillRect(0, 0, 224, 80).strokeRect(0, 0, 224, 80);
+        this.add.text(16, H - 84, [
+            'A / D        : 이동 (카메라 추적)',
+            '방향키/드래그 : 시점 자유 이동',
+            '휠 / +,- / 0 : 확대·축소·초기화',
+            'E : 상호작용  |  I : 상세 설명',
+        ], {
             fontSize: '10px', fill: '#aaaaaa', fontFamily: 'Courier New', lineSpacing: 5
         }).setScrollFactor(0).setDepth(D + 1);
 
@@ -241,7 +271,7 @@ export class CinemaScene extends Phaser.Scene {
             fontSize: '13px', fill: '#ffffff', fontFamily: 'Courier New', fontStyle: 'bold'
         }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 1).setAlpha(0);
 
-        // ── 하단 레이어 버튼 (우측 하단: 상세 설명 슬라이드업 토글) ────
+        // 우측 하단 상세 설명 토글 버튼
         this.detailBtnContainer = this.add.container(W - 102, H - 30).setScrollFactor(0).setDepth(D + 2);
         const btnBg = this.add.graphics();
         btnBg.fillStyle(0x000000, 1).lineStyle(2, 0xffffff, 1);
@@ -269,6 +299,112 @@ export class CinemaScene extends Phaser.Scene {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // 카메라 줌 & 자유 시점 팬 조작 (마우스 휠, 드래그, 방향키, +, -, 0, C)
+    // ─────────────────────────────────────────────────────────────────────────
+    _setupCameraControls() {
+        this.camPanKeys = this.input.keyboard.addKeys({
+            up: Phaser.Input.Keyboard.KeyCodes.UP,
+            down: Phaser.Input.Keyboard.KeyCodes.DOWN,
+            left: Phaser.Input.Keyboard.KeyCodes.LEFT,
+            right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        });
+
+        // 마우스 휠 확대/축소
+        this.input.on('wheel', (_pointer, _gameObjects, _deltaX, deltaY) => {
+            if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
+            const factor = deltaY < 0 ? 1.1 : 1 / 1.1;
+            this._setZoom(this.zoomLevel * factor);
+        });
+
+        // 마우스 드래그 시점 이동
+        this.input.on('pointerdown', (pointer) => {
+            if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
+            this.isDragging = false;
+            this.dragStart = { x: pointer.x, y: pointer.y };
+            this.camStart  = { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY };
+        });
+
+        this.input.on('pointermove', (pointer) => {
+            if (!pointer.isDown || this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
+            const dx = pointer.x - this.dragStart.x;
+            const dy = pointer.y - this.dragStart.y;
+            if (!this.isDragging && Math.hypot(dx, dy) > 5) {
+                this.isDragging = true;
+                this._enterFreeCamera();
+            }
+            if (this.isDragging) {
+                this.cameras.main.scrollX = this.camStart.x - dx / this.cameras.main.zoom;
+                this.cameras.main.scrollY = this.camStart.y - dy / this.cameras.main.zoom;
+                this._clampCameraScroll();
+            }
+        });
+
+        this.input.on('pointerup', () => {
+            // pointerup 직후 버튼 클릭 오작동 방지를 위해 다음 틱에 해제
+            this.time.delayedCall(0, () => {
+                this.isDragging = false;
+            });
+        });
+
+        // +, -, 0, C 키
+        this.input.keyboard.on('keydown', (event) => {
+            if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
+            if (event.key === '+' || event.key === '=') {
+                this._setZoom(this.zoomLevel * 1.12);
+            } else if (event.key === '-' || event.key === '_') {
+                this._setZoom(this.zoomLevel / 1.12);
+            } else if (event.key === '0') {
+                this._setZoom(CINEMA_DEFAULT_ZOOM);
+                this._recenterCameraOnPlayer();
+            } else if (event.key.toLowerCase() === 'c') {
+                this._recenterCameraOnPlayer();
+            }
+        });
+    }
+
+    _setZoom(targetZoom) {
+        this.zoomLevel = Phaser.Math.Clamp(Number(targetZoom.toFixed(2)), CINEMA_MIN_ZOOM, CINEMA_MAX_ZOOM);
+        if (this.zoomLevel < 1.0) {
+            this.cameras.main.removeBounds();
+        } else {
+            this.cameras.main.setBounds(0, 0, this.WORLD_WIDTH, this.WORLD_HEIGHT);
+        }
+
+        this.tweens.killTweensOf(this.cameras.main);
+        this.tweens.add({
+            targets: this.cameras.main,
+            zoom: this.zoomLevel,
+            duration: 120,
+            ease: 'Cubic.easeOut',
+        });
+        this.camZoomText.setText(`ZOOM : ${Math.round(this.zoomLevel * 100)}%  [0]`);
+    }
+
+    _enterFreeCamera() {
+        if (this.isCameraFree) return;
+        this.isCameraFree = true;
+        this.cameras.main.stopFollow();
+        this.camModeText.setText('CAM  : FREE [C]');
+    }
+
+    _recenterCameraOnPlayer() {
+        if (!this.isCameraFree) return;
+        this.isCameraFree = false;
+        this.cameras.main.startFollow(this.playerSprite, false, 0.08, 0.08);
+        this.camModeText.setText('CAM  : FOLLOW');
+    }
+
+    _clampCameraScroll() {
+        if (this.zoomLevel >= 1.0) {
+            const cam = this.cameras.main;
+            const maxX = Math.max(0, this.WORLD_WIDTH - cam.width);
+            const maxY = Math.max(0, this.WORLD_HEIGHT - cam.height);
+            cam.scrollX = Phaser.Math.Clamp(cam.scrollX, -200, maxX + 200);
+            cam.scrollY = Phaser.Math.Clamp(cam.scrollY, -150, maxY + 150);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // 하단 슬라이드업 상세 설명 오버레이 (GDD 4.2)
     // ─────────────────────────────────────────────────────────────────────────
     _setupDetailSheet() {
@@ -277,11 +413,10 @@ export class CinemaScene extends Phaser.Scene {
         const SHEET_H = 270;
 
         this.detailBackdrop = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55)
-            .setScrollFactor(0).setDepth(180).setVisible(false).setInteractive();
+            .setScrollFactor(0).setDepth(1080).setVisible(false).setInteractive();
         this.detailBackdrop.on('pointerup', () => this._closeDetailSheet());
 
-        // 초기 위치는 화면 아래(H)에 숨겨둠
-        this.detailSheet = this.add.container(0, H).setScrollFactor(0).setDepth(185);
+        this.detailSheet = this.add.container(0, H).setScrollFactor(0).setDepth(1085);
 
         const panel = this.add.graphics();
         panel.fillStyle(0x000000, 0.96);
@@ -373,6 +508,11 @@ export class CinemaScene extends Phaser.Scene {
             if (this.isVideoPlaying) this._togglePauseVideo();
         });
 
+        this.input.keyboard.on('keydown-M', () => {
+            if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
+            if (this.isVideoPlaying) this._toggleMuteVideo();
+        });
+
         this.input.keyboard.on('keydown-R', () => {
             if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) return;
             if (this.isVideoPlaying) this._restartVideo();
@@ -392,29 +532,52 @@ export class CinemaScene extends Phaser.Scene {
     // ─────────────────────────────────────────────────────────────────────────
     // 메인 게임 루프
     // ─────────────────────────────────────────────────────────────────────────
-    update() {
+    update(time, delta) {
+        // 1. 영상 프레임 업데이트 (CanvasTexture에 aspect-fit 렌더링)
+        if (this.isVideoPlaying && this.videoEl && this.screenCanvasTex) {
+            this._renderVideoFrame(time);
+        }
+
         if (this.isTransitioning || this.isPortfolioOpen || this.isDetailOpen) {
             this.playerSprite.setVelocityX(0);
             this.playerSprite.play('player-idle', true);
             return;
         }
 
-        // 좌우 이동 + 스프라이트 좌우 대칭 & Idle/Walk 애니메이션
-        // (원본 스프라이트가 왼쪽을 바라보므로 왼쪽=flipX false, 오른쪽=flipX true)
+        // 2. 좌우 이동 + 스프라이트 대칭 & 애니메이션
         if (this.moveKeys.left.isDown) {
             this.playerSprite.setVelocityX(-180);
             this.playerSprite.setFlipX(false);
             this.playerSprite.play('player-walk', true);
+            this._recenterCameraOnPlayer();
         } else if (this.moveKeys.right.isDown) {
             this.playerSprite.setVelocityX(180);
             this.playerSprite.setFlipX(true);
             this.playerSprite.play('player-walk', true);
+            this._recenterCameraOnPlayer();
         } else {
             this.playerSprite.setVelocityX(0);
             this.playerSprite.play('player-idle', true);
         }
 
-        // ── 근접 감지 ──────────────────────────────────────────────
+        // 3. 방향키 카메라 자유 이동
+        let panX = 0;
+        let panY = 0;
+        if (this.camPanKeys.left.isDown)  panX -= 1;
+        if (this.camPanKeys.right.isDown) panX += 1;
+        if (this.camPanKeys.up.isDown)    panY -= 1;
+        if (this.camPanKeys.down.isDown)  panY += 1;
+
+        if (panX !== 0 || panY !== 0) {
+            this._enterFreeCamera();
+            const panSpeed = 320 / this.cameras.main.zoom;
+            const dt = delta / 1000;
+            this.cameras.main.scrollX += panX * panSpeed * dt;
+            this.cameras.main.scrollY += panY * panSpeed * dt;
+            this._clampCameraScroll();
+        }
+
+        // 4. NPC / 출구 근접 감지
         const nearNPC  = Math.abs(this.playerSprite.x - this.NPC_X) <= 65;
         const nearExit = this.playerSprite.x <= 140;
 
@@ -428,18 +591,54 @@ export class CinemaScene extends Phaser.Scene {
         }
     }
 
+    _renderVideoFrame(time) {
+        const ctx = this.screenCanvasTex.getContext();
+        const { innerW, innerH } = this.screenRect;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, innerW, innerH);
+
+        if (this.videoEl.readyState >= 2 && this.videoEl.videoWidth > 0) {
+            const vAspect = this.videoEl.videoWidth / this.videoEl.videoHeight;
+            const tAspect = innerW / innerH;
+            let drawW = innerW;
+            let drawH = innerH;
+            let drawX = 0;
+            let drawY = 0;
+
+            if (vAspect > tAspect) {
+                drawH = innerW / vAspect;
+                drawY = (innerH - drawH) / 2;
+            } else {
+                drawW = innerH * vAspect;
+                drawX = (innerW - drawW) / 2;
+            }
+            ctx.drawImage(this.videoEl, drawX, drawY, drawW, drawH);
+        } else {
+            // 버퍼링 중 표시
+            const dots = '.'.repeat((Math.floor(time / 300) % 3) + 1);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`LOADING VIDEO${dots}`, innerW / 2, innerH / 2);
+        }
+
+        this.screenCanvasTex.refresh();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
-    // 포트폴리오 목록창 열기 / 닫기
+    // 포트폴리오 목록창 열기 / 닫기 (UI 카메라 전용)
     // ─────────────────────────────────────────────────────────────────────────
     _openPortfolio() {
         this.isPortfolioOpen = true;
         const W = this.scale.width, H = this.scale.height;
 
         this.pfOverlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.88)
-            .setScrollFactor(0).setDepth(200).setInteractive();
+            .setScrollFactor(0).setDepth(1200).setInteractive();
 
         this.pfImage = this.add.image(W / 2, H / 2, 'portfolio-image')
-            .setScrollFactor(0).setDepth(201);
+            .setScrollFactor(0).setDepth(1201);
 
         const sx = (W * 0.9) / this.pfImage.width;
         const sy = (H * 0.9) / this.pfImage.height;
@@ -455,7 +654,10 @@ export class CinemaScene extends Phaser.Scene {
             '[ 클릭 ] 영상 재생   |   [ E / ESC ] 닫기', {
                 fontSize: '11px', fill: '#888888', fontFamily: 'Courier New'
             }
-        ).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+        ).setOrigin(0.5).setScrollFactor(0).setDepth(1202);
+
+        // UI 카메라에만 렌더링되도록 메인 카메라에서 제외
+        this.cameras.main.ignore([this.pfOverlay, this.pfImage, this.pfHint]);
     }
 
     _closePortfolio() {
@@ -466,45 +668,84 @@ export class CinemaScene extends Phaser.Scene {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 영상 재생 / 일시정지 / 재시작 / 정지
+    // 영상 재생 / 일시정지 / 음소거 / 재시작 / 정지
     // ─────────────────────────────────────────────────────────────────────────
     _playVideo() {
-        if (!this.cinemaVideo) {
-            console.warn('[CinemaScene] 영상 오브젝트 없음');
-            return;
-        }
+        if (!this.videoEl) return;
         this.isVideoPlaying = true;
         this.isVideoPaused  = false;
+        this.isVideoMuted   = false;
+        this.videoEl.muted  = false;
+        this.videoEl.currentTime = 0;
+
         this.screenIdleText.setVisible(false);
-        this.cinemaVideo.setVisible(true);
-        this.cinemaVideo.play(true);
+        this.videoScreenSprite.setVisible(true);
         this.pauseBtn.setText('[Space] 일시정지');
+        this.muteBtn.setText('[M] 소리끔');
         this.videoCtrlContainer.setVisible(true);
+
+        const playPromise = this.videoEl.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                // 브라우저 정책상 유음 자동재생이 차단되면 음소거 후 재생
+                this.isVideoMuted = true;
+                this.videoEl.muted = true;
+                this.muteBtn.setText('[M] 소리켬');
+                this.videoEl.play().catch((err) => {
+                    console.warn('[CinemaScene] 영상 재생 실패:', err);
+                });
+            });
+        }
     }
 
     _togglePauseVideo() {
-        if (!this.cinemaVideo || !this.isVideoPlaying) return;
+        if (!this.videoEl || !this.isVideoPlaying) return;
         this.isVideoPaused = !this.isVideoPaused;
-        this.cinemaVideo.setPaused(this.isVideoPaused);
-        this.pauseBtn.setText(this.isVideoPaused ? '[Space] 다시재생' : '[Space] 일시정지');
+        if (this.isVideoPaused) {
+            this.videoEl.pause();
+            this.pauseBtn.setText('[Space] 다시재생');
+        } else {
+            this.videoEl.play().catch(() => {});
+            this.pauseBtn.setText('[Space] 일시정지');
+        }
+    }
+
+    _toggleMuteVideo() {
+        if (!this.videoEl || !this.isVideoPlaying) return;
+        this.isVideoMuted = !this.isVideoMuted;
+        this.videoEl.muted = this.isVideoMuted;
+        this.muteBtn.setText(this.isVideoMuted ? '[M] 소리켬' : '[M] 소리끔');
     }
 
     _restartVideo() {
-        if (!this.cinemaVideo || !this.isVideoPlaying) return;
+        if (!this.videoEl || !this.isVideoPlaying) return;
         this.isVideoPaused = false;
-        this.cinemaVideo.stop();
-        this.cinemaVideo.play(true);
+        this.videoEl.currentTime = 0;
+        this.videoEl.play().catch(() => {});
         this.pauseBtn.setText('[Space] 일시정지');
     }
 
     _stopVideo() {
-        if (!this.cinemaVideo) return;
-        this.cinemaVideo.stop();
-        this.cinemaVideo.setVisible(false);
+        if (!this.videoEl) return;
+        this.videoEl.pause();
+        this.videoEl.currentTime = 0;
+        this.videoScreenSprite.setVisible(false);
         this.isVideoPlaying = false;
         this.isVideoPaused  = false;
         this.videoCtrlContainer.setVisible(false);
         this.screenIdleText.setVisible(true);
+    }
+
+    _cleanupVideo() {
+        if (this.videoEl) {
+            this.videoEl.pause();
+            this.videoEl.removeAttribute('src');
+            this.videoEl.load();
+            this.videoEl = null;
+        }
+        if (this.textures.exists('cinema-screen-tex')) {
+            this.textures.remove('cinema-screen-tex');
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -514,13 +755,15 @@ export class CinemaScene extends Phaser.Scene {
         if (this.isTransitioning) return;
         this.isTransitioning = true;
         this.playerSprite.setVelocityX(0);
+        this.playerSprite.play('player-idle', true);
 
-        if (this.cinemaVideo && this.isVideoPlaying) {
+        if (this.isVideoPlaying) {
             this._stopVideo();
         }
 
         this._setPrompt('');
         this.cameras.main.fadeOut(500, 0, 0, 0);
+        this.uiCamera.fadeOut(500, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
             this.scene.start('ExteriorScene', { spawnGX: 9, spawnGY: 33 });
         });

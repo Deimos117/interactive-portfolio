@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-14 — 건물/아이템/NPC 스프라이트 적용 · 카메라 줌/이동 · 타일 겹침 및 영상 재생 오류 수정
+
+### 추가
+- `assets/sprites/Map/Map_building_Cinema.png`, `Map_building_Shop.png` (`128x128` 아이소메트릭 건물) 적용
+- `assets/sprites/Items/Item_burger.png` (`24x24` 수집 재화 스프라이트) 적용
+- `assets/sprites/NPC/NPC_Cinema.png` (`640x32` = `32x32` x 20프레임 시네마 NPC 애니메이션) 적용
+- **카메라 확대/축소 및 시점 조작** (`ExteriorScene`, `CinemaScene`):
+  - 두 씬 모두 전용 `uiCamera`를 분리하여 카메라 확대/축소 중에도 HUD/팝업 크기 고정
+  - 마우스 휠 및 `+`, `-`, `0` 키로 캐릭터 중심 확대/축소 지원
+  - `CinemaScene` 내 방향키(`↑↓←→`) / 마우스 드래그로 자유 시점 이동 및 `C`/`0`/`A`/`D` 입력 시 플레이어 추적 복귀
+
+### 수정 / 버그수정
+- **타일이 플레이어를 가리던 깊이(Depth) 오류 수정**:
+  - 바닥 타일을 `depth = 0~0.08`, 아이템 `10+`, 건물 `20+`, 플레이어 `100+` 로 분리하여 캐릭터가 항상 가장 앞에 렌더링되도록 수정 (`ExteriorScene.js`, `Player.js`, `Item.js`, `HUD.js`)
+- **시네마 `LAI.mp4` 미재생 오류 해결 (`CinemaScene.js`)**:
+  - Phaser 3.60 `Video.setDisplaySize` 초기 width=0(`Infinity`) 스케일 오류 및 XHR Blob 프리로드 문제를 제거하고, HTML5 `<video>` 스트리밍 + Phaser `CanvasTexture` aspect-fit 렌더링으로 교체
+  - 유음 자동재생 차단 시 자동 음소거 폴백 및 `[M]` 음소거 토글 버튼 추가
+
+---
+
 ## 2026-12-09 — Map 타일 및 Player 스프라이트 시트 적용 (Phase 3.5)
 
 ### 추가
