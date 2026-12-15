@@ -5,18 +5,18 @@
 
 export const MEDIA_WORKS = [
     {
-        id: 'lai',
-        title: 'LAI — Monochrome Study',
-        subtitle: 'Interactive Audio-Visual Media Art',
-        year: '2026',
-        medium: 'Real-time Generative Video / Sound',
+        id: 'logo animation',
+        title: 'Logo-animation-introduce',
+        subtitle: 'Behind the scene of Making Logo animation',
+        year: '2026-09-06',
+        medium: 'Logo animation made with clip studio',
         videoKey: 'cinema-video',
         videoPath: 'assets/video/LAI.mp4',
         thumbnailKey: 'portfolio-image',
         description:
-            '흑과 백의 대비, 빛과 그림자의 리듬을 탐구한 미디어 아트 작업입니다.\n\n' +
-            '화면의 점·선·면이 사운드의 호흡에 맞춰 유기적으로 변형되며,\n' +
-            '관객이 디지털 공간 속에서 공간감을 체감하도록 설계했습니다.\n\n' +
-            '[조작 안내] Space: 일시정지/재생  |  R: 처음부터  |  X: 상영 종료',
+            '아티스트 활동을 할때 사용될 로고 애니메이션의 제작기 입니다.\n\n' +
+            '앞으로의 미디어 작품 및 콘텐츠의 인트로, 아웃트로를 담당할 애니메이션이랍니다.\n' +
+            '해당 로고와 애니메이션의 디자인은 Clip studio로 제작되었습니다.\n\n' +
+            '[조작 안내] Space: 일시정지/재생  |  R: 처음부터  |  M: 뮤트  |   X: 상영 종료',
     },
 ];

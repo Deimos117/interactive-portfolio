@@ -39,11 +39,11 @@ export const SHOP_ITEMS = [
 ];
 
 export const SHOP_DIALOGUES = {
-    greeting: '* 어서 오세요.\n* 바깥에서 모아온 조각들로 거래할 수 있습니다.',
+    greeting: '* 안녕!\n* 바깥에서 모아온 햄버거들로 거래할 수 있어.',
     buyPrompt: '* 무엇을 구매하시겠습니까?',
     sellPrompt: '* 어떤 물건을 파시겠습니까?',
     sellEmpty: '* 팔 수 있는 물건이 아무것도 없네요.',
-    notEnoughGold: '* 소지한 재화가 부족합니다.\n* 바깥 맵을 조금 더 탐험해보세요.',
+    notEnoughGold: '* 소지한 햄버거가 부족하잖아..\n* 햄버거를 더 많이 모아오도록!',
     buySuccess: (itemName) => `* [${itemName}] 구매 완료!\n* 좋은 선택입니다.`,
     sellSuccess: (itemName, price) => `* [${itemName}] 판매 완료.\n* ${price} ITEM을 돌려받았습니다.`,
     farewell: '* 또 들러주세요. 탐험을 응원합니다.',
